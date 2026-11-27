@@ -15,8 +15,6 @@ export function SettingsDrawer() {
   const setReducedMotion = useUiStore((s) => s.setReducedMotion)
   const reducedTransparency = useUiStore((s) => s.reducedTransparency)
   const setReducedTransparency = useUiStore((s) => s.setReducedTransparency)
-  const demoSession = useUiStore((s) => s.demoSession)
-
   const [scenario, setScenario] = useState<'S1' | 'S2'>('S1')
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -55,7 +53,7 @@ export function SettingsDrawer() {
     navigate('/auth/signin')
   }
 
-  const user = meQuery.data ?? demoSession?.user
+  const user = meQuery.data
   const settings = settingsQuery.data
 
   return (

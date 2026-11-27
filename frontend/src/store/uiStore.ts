@@ -18,10 +18,6 @@ interface UiState {
   highlightedParcelId: string | null
   selectedParcelId: string | null
   mapFlyToTarget: MapFlyToTarget | null
-  demoSession: {
-    accessToken: string
-    user: UserProfile
-  } | null
 
   setSidebarCollapsed: (v: boolean) => void
   toggleSidebarCollapsed: () => void
@@ -32,7 +28,6 @@ interface UiState {
   setReducedTransparency: (v: boolean) => void
   highlightParcel: (id: string | null, flyTo?: { lng: number; lat: number; zoom?: number }) => void
   setSelectedParcelId: (id: string | null) => void
-  setDemoSession: (session: { accessToken: string; user: UserProfile } | null) => void
 }
 
 export const useUiStore = create<UiState>((set) => ({
@@ -49,7 +44,6 @@ export const useUiStore = create<UiState>((set) => ({
   highlightedParcelId: null,
   selectedParcelId: null,
   mapFlyToTarget: null,
-  demoSession: null,
 
   setSidebarCollapsed: (sidebarCollapsed) => set({ sidebarCollapsed }),
   toggleSidebarCollapsed: () =>
@@ -76,5 +70,4 @@ export const useUiStore = create<UiState>((set) => ({
       mapFlyToTarget: flyTo ? { ...flyTo, ts: Date.now() } : null,
     }),
   setSelectedParcelId: (selectedParcelId) => set({ selectedParcelId }),
-  setDemoSession: (demoSession) => set({ demoSession }),
 }))

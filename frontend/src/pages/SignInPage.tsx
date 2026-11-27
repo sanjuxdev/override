@@ -1,16 +1,14 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { Lock, LogIn } from 'lucide-react'
-import { isSupabasePlaceholder, signInWithPassword } from '@/lib/supabase'
-import { useUiStore } from '@/store/uiStore'
+import { LogIn } from 'lucide-react'
+import { signInWithPassword } from '@/lib/supabase'
 import { ParcelCrate3D, WarehouseHub3D } from '@/3d'
 
 export function SignInPage() {
   const navigate = useNavigate()
-  const setDemoSession = useUiStore((s) => s.setDemoSession)
 
-  const [email, setEmail] = useState('ops@override.local')
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -27,20 +25,6 @@ export function SignInPage() {
     } finally {
       setLoading(false)
     }
-  }
-
-  const handleDevBypass = () => {
-    setDemoSession({
-      accessToken: 'dev-demo-token',
-      user: {
-        id: 'dev-ops-1',
-        email: email.trim() || 'ops@override.local',
-        role: 'operations_manager',
-        display_name: 'Operations Manager',
-      },
-    })
-    toast.success('Entered Operations Control (Dev Demo session)')
-    navigate('/overview')
   }
 
   return (
@@ -106,23 +90,9 @@ export function SignInPage() {
           </button>
         </form>
 
-        <div className="border-t border-[var(--border)] pt-4 space-y-2">
-          <button
-            type="button"
-            onClick={handleDevBypass}
-            className="pressable flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-white/85 text-xs font-medium text-[var(--foreground)] hover:bg-white"
-          >
-            <Lock className="h-3.5 w-3.5 text-[var(--human-ink)]" strokeWidth={1.75} />
-            <span>
-              {isSupabasePlaceholder()
-                ? 'Continue as Operations Manager (Dev Demo)'
-                : 'Dev Demo Bypass'}
-            </span>
-          </button>
-          <p className="text-center text-[11px] text-[var(--muted-foreground)]">
-            Uses Supabase Auth when configured; Dev Demo attaches local operator session.
-          </p>
-        </div>
+        <p className="text-center text-[11px] text-[var(--muted-foreground)]">
+          Sign in with your Supabase account to access operations control.
+        </p>
       </div>
     </div>
   )

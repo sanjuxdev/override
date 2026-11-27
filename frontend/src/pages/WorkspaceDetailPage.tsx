@@ -21,7 +21,6 @@ import type { TaskEventOut } from '@/types/api'
 export function WorkspaceDetailPage() {
   const { taskId } = useParams<{ taskId: string }>()
   const queryClient = useQueryClient()
-  const demoSession = useUiStore((s) => s.demoSession)
 
   const [events, setEvents] = useState<TaskEventOut[]>([])
   const [sseStatus, setSseStatus] = useState<
@@ -119,7 +118,7 @@ export function WorkspaceDetailPage() {
   }
 
   const task = taskQuery.data
-  const userRole = meQuery.data?.role ?? demoSession?.user.role ?? 'operations_manager'
+  const userRole = meQuery.data?.role ?? 'operations_manager'
   const isViewer = userRole === 'viewer'
   const isBaseline = task.mode === 'baseline' || task.mode === 'baseline_info'
 

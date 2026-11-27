@@ -13,19 +13,7 @@ import type { GlobalApprovalOut } from '@/types/api'
 
 export function ApprovalsPage() {
   const queryClient = useQueryClient()
-  const demoSession = useUiStore((s) => s.demoSession)
-  const [statusFilter, setStatusFilter] = useState<'pending' | 'approved' | 'rejected'>(
-    'pending',
-  )
-  const [selected, setSelected] = useState<GlobalApprovalOut | null>(null)
-  const [rejectReason, setRejectReason] = useState('')
-
-  const meQuery = useQuery({
-    queryKey: ['me'],
-    queryFn: () => api.me(),
-    retry: false,
-  })
-  const userRole = meQuery.data?.role ?? demoSession?.user.role ?? 'operations_manager'
+  const userRole = meQuery.data?.role ?? 'operations_manager'
   const isViewer = userRole === 'viewer'
 
   const approvalsQuery = useQuery({

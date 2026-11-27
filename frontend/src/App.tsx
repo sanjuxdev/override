@@ -3,7 +3,6 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Toaster } from 'sonner'
 import { getSession, supabase } from '@/lib/supabase'
-import { useUiStore } from '@/store/uiStore'
 import { AppShell } from '@/components/layout/AppShell'
 import { SignInPage } from '@/pages/SignInPage'
 import { OverviewPage } from '@/pages/OverviewPage'
@@ -26,17 +25,12 @@ const queryClient = new QueryClient({
 })
 
 function AuthGuard({ children }: { children: ReactNode }) {
-  const demoSession = useUiStore((s) => s.demoSession)
-  const [checking, setChecking] = useState(!demoSession)
-  const [hasSession, setHasSession] = useState(Boolean(demoSession))
+  const [checking, setChecking] = useState(true)
+  const [hasSession, setHasSession] = useState(false)
 
   useEffect(() => {
-    if (demoSession) {
-      setHasSession(true)
-      setChecking(false)
-      return
-    }
     let mounted = true
+    
     void getSession().then((session) => {
       if (!mounted) return
       setHasSession(Boolean(session))
@@ -45,14 +39,14 @@ function AuthGuard({ children }: { children: ReactNode }) {
 
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!mounted) return
-      setHasSession(Boolean(session) || Boolean(useUiStore.getState().demoSession))
+      setHasSession(Boolean(session))
     })
 
     return () => {
       mounted = false
       data.subscription.unsubscribe()
     }
-  }, [demoSession])
+  }, [])
 
   if (checking) {
     return (

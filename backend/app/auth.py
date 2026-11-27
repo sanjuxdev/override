@@ -74,9 +74,6 @@ def decode_supabase_token(token: str, settings: Settings) -> dict[str, Any]:
     return payload
 
 
-_DEV_TOKEN = "dev-demo-token"
-
-
 async def get_current_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer_scheme),
     db: AsyncSession = Depends(get_db),
@@ -84,27 +81,6 @@ async def get_current_user(
 ) -> AuthenticatedUser:
     if credentials is None or not credentials.credentials:
         raise DomainError(401, "unauthenticated", "Authorization bearer token is required.")
-
-    # Dev passthrough: accept a fixed token when configured (never set in production).
-    if (
-        settings.dev_passthrough_profile_id
-        and credentials.credentials == _DEV_TOKEN
-    ):
-        result = await db.execute(
-            select(Profile).where(Profile.id == settings.dev_passthrough_profile_id)
-        )
-        profile = result.scalar_one_or_none()
-        if profile is None:
-            raise DomainError(401, "unauthenticated", "Dev passthrough profile not found.")
-        # Eagerly read all fields before rollback() expiries them.
-        user = AuthenticatedUser(
-            id=profile.id,
-            full_name=profile.full_name,
-            role=profile.role,
-            email="dev@override.local",
-        )
-        await db.rollback()
-        return user
 
     payload = decode_supabase_token(credentials.credentials, settings)
     user_id = str(payload["sub"])
