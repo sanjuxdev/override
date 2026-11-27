@@ -183,6 +183,11 @@ def get_llm_client(settings: Settings) -> LLMClient:
     """
     Build an LLM client from settings.
 
+    Provider Preference Order:
+      1. NVIDIA build.nvidia.com (Primary) - Best for production workloads
+      2. OpenRouter (Secondary) - Good fallback with multiple model options
+      3. OpenAI (Fallback) - Reliable fallback option
+
     Provider resolution order:
       1. LLM_PROVIDER selects a named provider from PROVIDER_BASE_URLS.
       2. If LLM_BASE_URL is also set it *overrides* the provider default —
@@ -190,7 +195,7 @@ def get_llm_client(settings: Settings) -> LLMClient:
       3. For "custom" / unknown providers, LLM_BASE_URL is required.
 
     Supported LLM_PROVIDER values:
-      openai, openrouter, nvidia, kiraai, custom
+      nvidia, openrouter, openai, kiraai, custom
     """
     provider = (settings.llm_provider or "openai").lower().strip()
     catalogue_url = PROVIDER_BASE_URLS.get(provider, "")

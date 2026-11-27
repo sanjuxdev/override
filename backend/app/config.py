@@ -13,10 +13,12 @@ class Settings(BaseSettings):
     supabase_url: str = ""
     supabase_jwt_secret: str = ""
 
-    llm_provider: str = "openai"
-    llm_model: str = "gpt-4o-mini"
+    # LLM Provider Configuration
+    # Preference Order: 1. NVIDIA build.nvidia.com, 2. OpenRouter, 3. OpenAI
+    llm_provider: str = "nvidia"  # Primary: nvidia, Secondary: openrouter, Fallback: openai
+    llm_model: str = "meta/llama-3.3-70b-instruct"
     llm_api_key: str = ""
-    llm_base_url: str = "https://api.openai.com/v1"
+    llm_base_url: str = ""  # Auto-resolved based on provider
 
     agent_mode: str = "llm"
     allow_scripted_agent: bool = False
