@@ -25,6 +25,10 @@ class Settings(BaseSettings):
 
     cors_origins: str = "http://localhost:5173"
 
+    # Dev-only: when non-empty, the string "dev-demo-token" is accepted as a valid
+    # bearer token and resolves to this Supabase profile UUID.  Set to "" in production.
+    dev_passthrough_profile_id: str = ""
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
