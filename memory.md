@@ -123,3 +123,10 @@
   - Challenger (`teamwork_challenger_m1_1`, `CONFIRM`): 127 adversarial API checks + 48 `schema.sql` DDL checks passed (LOW risk; non-blocking future hardening notes: `/` in parcel `id`, strict `int` / 32-bit `le=2147483647` on `quantity`, Postgres UUID query validation on `?task_id=`, concurrent `POST /parcels` `IntegrityError` -> `409`).
   - Forensic Auditor (`teamwork_auditor_m1_1`, `CLEAN`): zero integrity violations, `.venv/bin/pytest -v tests/test_phase9_parcels_and_governance.py` -> `6 passed in 1.30s`.
 
+
+### Fixed 401 Unauthorized & Wired Real Supabase Auth — 2026-11-28 02:03 IST
+- Root cause: `frontend/.env` was missing, causing `VITE_SUPABASE_ANON_KEY` to default to `'placeholder'` and auto-inject `'dev-demo-token'`, which failed backend JWT verification (`DecodeError: Not enough segments`).
+- Created confirmed Supabase Auth user `override.ops@gmail.com` (`11111111-1111-4111-8111-111111111111`) with password `123456` (Supabase Auth enforces a 6-char minimum; `1234` returned `422 weak_password`) and matching `operations_manager` row in `public.profiles`.
+- Created `frontend/.env` with `VITE_API_BASE_URL`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_ANON_KEY`.
+- Updated `frontend/src/lib/supabase.ts`, `frontend/src/pages/SignInPage.tsx`, and `frontend/src/App.tsx` so "Dev Demo Bypass" signs into real Supabase Auth and stale `dev-demo-token` sessions are ignored.
+- Verified `/api/v1/me`, `/api/v1/operations/snapshot`, and `/api/v1/tasks` all return `200 OK` with the new user's Supabase JWT.
