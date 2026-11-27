@@ -3,17 +3,17 @@
 Living document. Update it at the end of every phase. Mark an item done only after its acceptance criteria in the [implementation plan](IMPLEMENTATION_PLAN.md) have been verified in the repository.
 
 **Last updated:** 2026-11-27
-**Overall state:** Documentation complete (revision 2). No application code exists.
+**Overall state:** Core backend implemented and verified (26/26 pytest passing against async SQLite + fake LLM). Frontend, live Supabase Postgres/Auth, and live LLM rehearsal pending.
 
 ## Summary
 
 | Area | State |
 |---|---|
-| Documentation set | Complete (first version) |
-| Backend | Not started |
-| Frontend | Not started |
-| Database schema and seed | Not started |
-| Evaluation | Not started; no results |
+| Documentation set | Complete (revision 2) |
+| Backend | Core phases 0–5, 7-backend implemented and tested (26/26 pytest) |
+| Frontend | Not started (Phase 6) |
+| Database schema and seed | Implemented (`schema.sql`, `apply_schema.py`, `seed.py` for S1 & S2); awaiting live Supabase connection |
+| Evaluation | Metrics, export, and `compare.py` implemented; no live LLM evaluation run yet |
 
 ## Completed
 
@@ -135,5 +135,6 @@ Vehicle animation · `customer_priority` and `exclude_warehouse` controls in the
 | 2026-11-27 | D-014: Scenario S2 (Chennai) defined with hand-checked figures | The evaluation needs a matched second task |
 | 2026-11-27 | D-015: Frontend design rules: banned-pattern list, two radii, 4px grid, Lucide icons, no brand green, muted text `#5C616B` | Avoids a generic generated look; the lighter grey fails AA contrast |
 | 2026-11-27 | Dependency `lucide-react` | One consistent monochrome icon set (rule C10) |
+| 2026-11-27 | Dev dependency `aiosqlite` | Enables async SQLAlchemy integration tests without requiring Docker or a live Postgres instance |
 
 *Add new rows below. Record every new dependency here with a one-line justification.*
