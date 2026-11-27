@@ -39,6 +39,26 @@ export async function getAccessToken(): Promise<string | null> {
   if (demo?.accessToken) {
     return demo.accessToken
   }
+  
+  // Auto-enable dev demo mode if Supabase is placeholder and no session exists
+  if (isSupabasePlaceholder()) {
+    const session = await getSession()
+    if (!session) {
+      // Automatically set demo session for development
+      useUiStore.getState().setDemoSession({
+        accessToken: 'dev-demo-token',
+        user: {
+          id: 'dev-ops-1',
+          email: 'ops@override.local',
+          role: 'operations_manager',
+          display_name: 'Operations Manager',
+        },
+      })
+      return 'dev-demo-token'
+    }
+    return session.access_token
+  }
+  
   const session = await getSession()
   return session?.access_token ?? null
 }
