@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+import logging
 from typing import Any
 
 import jwt
@@ -12,6 +13,8 @@ from app.config import Settings, get_settings
 from app.db.models import Profile
 from app.db.session import get_db
 from app.errors import DomainError
+
+logger = logging.getLogger("uvicorn.error")
 
 _bearer_scheme = HTTPBearer(auto_error=False)
 _jwks_clients: dict[str, PyJWKClient] = {}
@@ -39,7 +42,7 @@ def decode_supabase_token(token: str, settings: Settings) -> dict[str, Any]:
         alg = header.get("alg", "HS256")
         options = {"verify_aud": True}
 
-        if alg.startswith("HS") or settings.supabase_jwt_secret:
+        if alg.startswith("HS"):
             if not settings.supabase_jwt_secret:
                 raise DomainError(401, "unauthenticated", "JWT secret is not configured.")
             payload = jwt.decode(
@@ -64,12 +67,18 @@ def decode_supabase_token(token: str, settings: Settings) -> dict[str, Any]:
     except DomainError:
         raise
     except jwt.ExpiredSignatureError as exc:
+        logger.warning("Auth 401: expired token (%s)", exc)
         raise DomainError(401, "unauthenticated", "Access token has expired.") from exc
     except jwt.InvalidTokenError as exc:
+        logger.warning("Auth 401: invalid token (%s: %s)", type(exc).__name__, exc)
         raise DomainError(401, "unauthenticated", "Invalid access token.") from exc
+    except Exception as exc:
+        logger.warning("Auth 401: JWKS/decode error (%s: %s)", type(exc).__name__, exc)
+        raise DomainError(401, "unauthenticated", "Could not verify access token.") from exc
 
     sub = payload.get("sub")
     if not sub or not isinstance(sub, str):
+        logger.warning("Auth 401: token missing sub claim")
         raise DomainError(401, "unauthenticated", "Token missing subject claim.")
     return payload
 
@@ -83,6 +92,7 @@ async def get_current_user(
     settings: Settings = Depends(get_settings),
 ) -> AuthenticatedUser:
     if credentials is None or not credentials.credentials:
+        logger.warning("Auth 401: missing Authorization Bearer header")
         raise DomainError(401, "unauthenticated", "Authorization bearer token is required.")
 
     # Dev passthrough: accept a fixed token when configured (never set in production).

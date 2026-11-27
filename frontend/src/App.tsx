@@ -26,7 +26,11 @@ const queryClient = new QueryClient({
 })
 
 function AuthGuard({ children }: { children: ReactNode }) {
-  const demoSession = useUiStore((s) => s.demoSession)
+  const rawDemoSession = useUiStore((s) => s.demoSession)
+  const demoSession =
+    rawDemoSession?.accessToken && rawDemoSession.accessToken !== 'dev-demo-token'
+      ? rawDemoSession
+      : null
   const [checking, setChecking] = useState(!demoSession)
   const [hasSession, setHasSession] = useState(Boolean(demoSession))
 

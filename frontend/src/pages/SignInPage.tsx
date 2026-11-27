@@ -10,7 +10,7 @@ export function SignInPage() {
   const navigate = useNavigate()
   const setDemoSession = useUiStore((s) => s.setDemoSession)
 
-  const [email, setEmail] = useState('ops@override.local')
+  const [email, setEmail] = useState('override.ops@gmail.com')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -19,6 +19,7 @@ export function SignInPage() {
     if (!email.trim() || !password) return
     setLoading(true)
     try {
+      setDemoSession(null)
       await signInWithPassword(email.trim(), password)
       toast.success('Signed in')
       navigate('/overview')
@@ -29,18 +30,18 @@ export function SignInPage() {
     }
   }
 
-  const handleDevBypass = () => {
-    setDemoSession({
-      accessToken: 'dev-demo-token',
-      user: {
-        id: 'dev-ops-1',
-        email: email.trim() || 'ops@override.local',
-        role: 'operations_manager',
-        display_name: 'Operations Manager',
-      },
-    })
-    toast.success('Entered Operations Control (Dev Demo session)')
-    navigate('/overview')
+  const handleDevBypass = async () => {
+    setLoading(true)
+    try {
+      setDemoSession(null)
+      await signInWithPassword('override.ops@gmail.com', '123456')
+      toast.success('Signed in as Operations Manager')
+      navigate('/overview')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Demo sign-in failed')
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
