@@ -80,6 +80,28 @@ CREATE TABLE IF NOT EXISTS vehicles (
     status text NOT NULL CHECK (status IN ('idle', 'assigned', 'in_transit'))
 );
 
+CREATE TABLE IF NOT EXISTS parcels (
+    id text PRIMARY KEY,
+    description text NOT NULL DEFAULT '',
+    product_id text REFERENCES products(id),
+    quantity integer NOT NULL DEFAULT 1 CHECK (quantity > 0),
+    transport_mode text NOT NULL CHECK (transport_mode IN ('road', 'rail', 'air', 'sea')),
+    status text NOT NULL DEFAULT 'in_transit' CHECK (status IN ('in_transit', 'delayed', 'at_hub', 'delivered')),
+    origin_name text NOT NULL DEFAULT '',
+    origin_lat double precision NOT NULL DEFAULT 0,
+    origin_lng double precision NOT NULL DEFAULT 0,
+    destination_name text NOT NULL DEFAULT '',
+    destination_lat double precision NOT NULL DEFAULT 0,
+    destination_lng double precision NOT NULL DEFAULT 0,
+    current_location_name text NOT NULL,
+    position_lat double precision NOT NULL,
+    position_lng double precision NOT NULL,
+    vehicle_id text REFERENCES vehicles(id),
+    shipment_id text REFERENCES shipments(id),
+    eta text NOT NULL DEFAULT '',
+    updated_at timestamptz NOT NULL DEFAULT now()
+);
+
 CREATE TABLE IF NOT EXISTS transfer_lanes (
     id text PRIMARY KEY,
     from_warehouse_id text NOT NULL REFERENCES warehouses(id),
@@ -251,6 +273,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_plan_versions_task_version ON plan_version
 CREATE INDEX IF NOT EXISTS idx_agent_activities_task_status ON agent_activities (task_id, status);
 CREATE INDEX IF NOT EXISTS idx_task_constraints_task_status ON task_constraints (task_id, status);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_approvals_pending_task ON approvals (task_id) WHERE status = 'pending';
+CREATE INDEX IF NOT EXISTS idx_parcels_mode_status ON parcels (transport_mode, status);
 
 -- 5. Row Level Security (enabled on every table, no client policies)
 ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
@@ -261,6 +284,7 @@ ALTER TABLE customers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE shipments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE customer_orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE vehicles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE parcels ENABLE ROW LEVEL SECURITY;
 ALTER TABLE transfer_lanes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE stock_transfers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE order_allocations ENABLE ROW LEVEL SECURITY;

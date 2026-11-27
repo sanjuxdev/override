@@ -151,7 +151,7 @@ This guards activity completion, plan publication and question creation. A super
 
 | Item | After an intervention |
 |---|---|
-| Completed findings (shipment, affected orders, lanes) | **Reused.** Loaded into the new run's context and shown in the UI as "reused". |
+| Completed findings (shipment, affected orders, lanes) | **Reused.** Loaded into the new run's context and shown in the UI as "reused" (`GET /tasks/{id}` marks `findings[].reused = true` while `active_run_id` differs from the finding's `run_id`, and `run.started` records `reused_activity_ids`). |
 | Inventory figures | **Re-read** by the planner on every run, because they are cheap and must be current. |
 | All active constraints | **Preserved.** Loaded from the database by the planner. |
 | Earlier plan versions | **Preserved**, immutable, with status `superseded`. |
@@ -190,7 +190,7 @@ Rules:
 
 - A plan version is created by `publish_plan` or, when no compliant option exists, together with the question. In both cases it stores the planner result unchanged.
 - `version` increments per task. `status` is `current` or `superseded`.
-- The collaboration engine computes `changes` against the previous version: constraints added or removed, options added or removed, per-order outcome changes, cost and coverage deltas. Computation is deterministic.
+- The collaboration engine computes `changes` against the previous version: `constraints_added`, `constraints_removed`, `options_added`, `options_removed`, and per-order outcome changes (`orders`: `{order_id, before, after}`). Computation is deterministic.
 
 ## 8. Agent-initiated questions
 
@@ -232,7 +232,7 @@ This is why pause, resume, backend restart and interruption all behave the same 
 
 ## 12. Transparency
 
-- **Event history.** Every item in section 1 produces events (types in [API contracts](API_CONTRACTS.md#6-task-events)). The UI timeline is a rendering of this log.
+- **Event history.** Every item in section 1 produces events (types in [API contracts](API_CONTRACTS.md#6-task-events)). The UI timeline is a rendering of this log. Global Control & Governance views (`/approvals`, `/activity`) aggregate `approvals` and `task_events` across tasks read-only (with approval decisions invoking the same `/approvals/{id}/decision` gate) without altering per-task semantics.
 - **Evidence.** Each option lists the activity ids whose findings support it.
 - **Fact versus assumption.** Planner output separates `facts` (from records) and `assumptions` (for example, lane transit times are planning estimates; all data is simulated).
 - **Uncertainty.** Inventory records carry `last_verified_at`. Records older than the configured threshold are flagged `stale` in tool results and the agent must mention them.
@@ -263,4 +263,4 @@ A task created with `mode = 'baseline'` or `'baseline_info'` uses the same agent
 | `baseline` | A "Working..." indicator, then the answer |
 | `baseline_info` | A read-only activity timeline, findings, plan versions and what changed (the same information as `collaborative`) |
 
-`baseline_info` exists so that the [evaluation](EVALUATION_PLAN.md) can separate the effect of seeing the agent's work from the effect of being able to interrupt it. In both baseline modes, interaction is the only variable.
+`baseline_info` exists so that the Evaluation Plan (`override/override-docs-v2/docs/EVALUATION_PLAN.md`) can separate the effect of seeing the agent's work from the effect of being able to interrupt it. In both baseline modes, interaction is the only variable.

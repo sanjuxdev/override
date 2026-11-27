@@ -27,6 +27,9 @@ erDiagram
   warehouses ||--o{ transfer_lanes : origin
   transfer_lanes ||--o{ stock_transfers : used_by
   vehicles ||--o{ stock_transfers : carries
+  vehicles ||--o{ parcels : carries
+  shipments ||--o{ parcels : includes
+  products ||--o{ parcels : shipped_as
   customer_orders ||--o{ order_allocations : allocated_by
   tasks ||--o{ task_constraints : has
   tasks ||--o{ agent_runs : has
@@ -128,6 +131,27 @@ Check: `reserved + blocked <= on_hand`. **Available is never stored.** It is alw
 | `capacity_units` | integer | Informational in the MVP |
 | `home_warehouse_id` | text FK | |
 | `status` | text | `idle`, `assigned`, `in_transit` |
+
+### `parcels`
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | text PK | `PCL-4001` |
+| `description` | text | Cargo description |
+| `product_id` | text FK null | References `products(id)` |
+| `quantity` | integer | `> 0` (default `1`) |
+| `transport_mode` | text | CHECK IN (`'road'`, `'rail'`, `'air'`, `'sea'`); API accepts `truck`->`road`, `maritime`->`sea` |
+| `status` | text | CHECK IN (`'in_transit'`, `'delayed'`, `'at_hub'`, `'delivered'`) |
+| `origin_name` | text | |
+| `origin_lat`, `origin_lng` | double precision | |
+| `destination_name` | text | |
+| `destination_lat`, `destination_lng` | double precision | |
+| `current_location_name` | text | |
+| `position_lat`, `position_lng` | double precision | Simulated current coordinates |
+| `vehicle_id` | text FK null | References `vehicles(id)` |
+| `shipment_id` | text FK null | References `shipments(id)` |
+| `eta` | text | Display ETA (e.g., `Day 3`) |
+| `updated_at` | timestamptz | |
 
 ### `transfer_lanes`
 
@@ -253,7 +277,7 @@ Rows are never deleted or overwritten. An update is stored as a removal plus a n
 | `version` | integer | Unique per task |
 | `task_revision` | integer | |
 | `run_id` | uuid FK | |
-| `constraint_ids` | uuid[] | Active constraints used |
+| `constraint_ids` | jsonb | Active constraint id array (`NOT NULL DEFAULT '[]'::jsonb`) |
 | `result` | jsonb | Planner output, unchanged ([shape](API_CONTRACTS.md#5-plan-result)) |
 | `explanation` | text | Agent prose, or the template if the explanation guard rejected it |
 | `explanation_source` | text | `llm` or `template` |
@@ -318,6 +342,7 @@ Append-only. No updates or deletes.
 - `agent_activities (task_id, status)`.
 - `task_constraints (task_id, status)`.
 - Partial unique index on `approvals (task_id) where status = 'pending'`.
+- `parcels (transport_mode, status)`.
 
 ## 7. Seed scenario
 
@@ -389,11 +414,12 @@ One `stock_transfers` row (120 units, `in_transit`, ETA Day 1, vehicle `VEH-07`)
 ### Other seed rows
 
 - Vehicles: `VEH-07` (truck, home `MYS`, idle), `VEH-03` (truck, home `BLR`, idle), `VEH-11` (truck, carrying `SHP-1001`, in transit).
-- Profile: one `operations_manager`. Create the Auth user in Supabase and insert the matching `profiles` row in the seed script.
+- Simulated parcels (S1): seeded across all four canonical transport modes (`road`, `rail`, `air`, `sea`) — e.g. `PCL-4001` (`road`, Pune Hub -> Bengaluru DC, near Chitradurga), `PCL-4002` (`rail`, Secunderabad Rail Yard -> Bengaluru DC, near Anantapur), `PCL-4003` (`air`, Mumbai Air Cargo -> Bengaluru Kempegowda, in flight), `PCL-4004` (`sea`, Kochi Port -> Chennai Port, off Tuticorin coast) — so all four transport modes are immediately visible and searchable on `/logistics/map`.
+- Profiles: `db/seed.py` explicitly preserves existing `profiles` rows and does not insert auth users; `operations_manager` / `viewer` profiles are provisioned via Supabase Auth setup or test fixtures.
 
 ## 8. Scenario S2 (Chennai)
 
-Evaluation task 2. Same structure as S1 with different entities and numbers, so a participant's second task is not a repeat. **Status: defined here; not yet seeded or tested.** The expected results below were worked out by hand and must be encoded as planner tests, and must pass, before any evaluation session.
+Evaluation task 2. Same structure as S1 with different entities and numbers, so a participant's second task is not a repeat. **Status: seeded in `backend/db/seed.py` and verified by `pytest` (`tests/test_phase1_operations.py` and `tests/test_phase8_hardening_and_e2e.py`).** Also seeds S2 simulated parcels across all four transport modes (`road`, `rail`, `air`, `sea`).
 
 ### Warehouses and inventory for `PV-220` (Pump Valve PV-220)
 

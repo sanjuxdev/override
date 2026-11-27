@@ -4,9 +4,9 @@ from fastapi import Depends, FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import admin, approvals, events, inventory, operations, tasks
+from app.api import activity, admin, approvals, events, inventory, operations, parcels, tasks
 from app.auth import AuthenticatedUser, get_current_user
-from app.config import get_settings
+from app.config import Settings, get_settings
 from app.db.session import get_session_factory
 from app.errors import (
     DomainError,
@@ -14,6 +14,7 @@ from app.errors import (
     unhandled_error_handler,
     validation_error_handler,
 )
+from app.schemas.governance import SettingsOut
 from app.services.runner import fail_orphaned_runs, runner
 
 
@@ -50,8 +51,10 @@ def create_app() -> FastAPI:
 
     app.include_router(operations.router)
     app.include_router(inventory.router)
+    app.include_router(parcels.router)
     app.include_router(tasks.router)
     app.include_router(approvals.router)
+    app.include_router(activity.router)
     app.include_router(events.router)
     app.include_router(admin.router)
 
@@ -67,6 +70,19 @@ def create_app() -> FastAPI:
             "role": user.role,
             "email": user.email,
         }
+
+    @app.get("/api/v1/settings", response_model=SettingsOut)
+    async def settings_endpoint(
+        _user: AuthenticatedUser = Depends(get_current_user),
+        cfg: Settings = Depends(get_settings),
+    ) -> SettingsOut:
+        return SettingsOut(
+            simulated_data=True,
+            agent_mode=cfg.agent_mode,
+            allow_scripted_agent=cfg.allow_scripted_agent,
+            stale_inventory_hours=cfg.stale_inventory_hours,
+            llm_configured=bool(cfg.llm_api_key.strip()),
+        )
 
     return app
 

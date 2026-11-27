@@ -16,6 +16,7 @@ from app.db.models import (
     CustomerOrder,
     InventoryRecord,
     OrderAllocation,
+    Parcel,
     PlanVersion,
     Product,
     Shipment,
@@ -45,6 +46,7 @@ async def clear_all_operational_and_task_data(session: AsyncSession) -> None:
         AgentRun,
         TaskConstraint,
         Task,
+        Parcel,
         CustomerOrder,
         Shipment,
         Vehicle,
@@ -80,9 +82,11 @@ async def seed_scenario(
             Warehouse(id="MAA", name="Chennai DC", city="Chennai", lat=13.0827, lng=80.2707),
         ]
     )
+    await session.flush()
 
     if scenario == "S1":
         session.add(Product(id="CU-450", name="Compressor Unit CU-450", unit="unit"))
+        await session.flush()
         session.add_all(
             [
                 InventoryRecord(
@@ -136,6 +140,7 @@ async def seed_scenario(
                 Customer(id="CUST-SOUTHLINE", name="Southline Traders", priority=1, lat=12.8452, lng=77.6602),
             ]
         )
+        await session.flush()
         session.add_all(
             [
                 CustomerOrder(
@@ -211,9 +216,99 @@ async def seed_scenario(
                 Vehicle(id="VEH-11", type="truck", capacity_units=200, home_warehouse_id="BLR", status="in_transit"),
             ]
         )
+        await session.flush()
+        session.add_all(
+            [
+                Parcel(
+                    id="PCL-4001",
+                    description="Copper Winding Sub-assembly",
+                    product_id="CU-450",
+                    quantity=40,
+                    transport_mode="road",
+                    status="in_transit",
+                    origin_name="Pune Hub",
+                    origin_lat=18.5204,
+                    origin_lng=73.8567,
+                    destination_name="Bengaluru DC",
+                    destination_lat=12.9716,
+                    destination_lng=77.5946,
+                    current_location_name="NH-48 near Chitradurga",
+                    position_lat=14.2251,
+                    position_lng=76.3980,
+                    vehicle_id="VEH-07",
+                    shipment_id="SHP-1001",
+                    eta="Day 3",
+                    updated_at=now_ts,
+                ),
+                Parcel(
+                    id="PCL-4002",
+                    description="Stator Core Crate",
+                    product_id="CU-450",
+                    quantity=35,
+                    transport_mode="rail",
+                    status="at_hub",
+                    origin_name="Secunderabad Rail Yard",
+                    origin_lat=17.4399,
+                    origin_lng=78.4983,
+                    destination_name="Bengaluru DC",
+                    destination_lat=12.9716,
+                    destination_lng=77.5946,
+                    current_location_name="Anantapur Rail Corridor",
+                    position_lat=14.6819,
+                    position_lng=77.6006,
+                    vehicle_id=None,
+                    shipment_id="SHP-1001",
+                    eta="Day 2",
+                    updated_at=now_ts,
+                ),
+                Parcel(
+                    id="PCL-4003",
+                    description="Precision Rotor Sensor Pack",
+                    product_id="CU-450",
+                    quantity=15,
+                    transport_mode="air",
+                    status="in_transit",
+                    origin_name="Mumbai Air Cargo",
+                    origin_lat=19.0896,
+                    origin_lng=72.8656,
+                    destination_name="Bengaluru Kempegowda",
+                    destination_lat=13.1986,
+                    destination_lng=77.7066,
+                    current_location_name="In Flight - Mumbai-Bengaluru Air Corridor",
+                    position_lat=16.2000,
+                    position_lng=75.3500,
+                    vehicle_id=None,
+                    shipment_id=None,
+                    eta="Day 1",
+                    updated_at=now_ts,
+                ),
+                Parcel(
+                    id="PCL-4004",
+                    description="Marine Sealed Compressor Housing",
+                    product_id="CU-450",
+                    quantity=60,
+                    transport_mode="sea",
+                    status="delayed",
+                    origin_name="Kochi Port",
+                    origin_lat=9.9674,
+                    origin_lng=76.2673,
+                    destination_name="Chennai Port",
+                    destination_lat=13.0827,
+                    destination_lng=80.2707,
+                    current_location_name="Bay of Bengal off Tuticorin Coast",
+                    position_lat=8.7642,
+                    position_lng=78.2500,
+                    vehicle_id=None,
+                    shipment_id=None,
+                    eta="Day 4",
+                    updated_at=now_ts,
+                ),
+            ]
+        )
     else:
         # Scenario S2 (Chennai)
         session.add(Product(id="PV-220", name="Pump Valve PV-220", unit="unit"))
+        await session.flush()
         session.add_all(
             [
                 InventoryRecord(
@@ -267,6 +362,7 @@ async def seed_scenario(
                 Customer(id="CUST-PERUNGUDI", name="Perungudi Traders", priority=1, lat=12.9654, lng=80.2461),
             ]
         )
+        await session.flush()
         session.add_all(
             [
                 CustomerOrder(
@@ -340,6 +436,95 @@ async def seed_scenario(
                 Vehicle(id="VEH-21", type="truck", capacity_units=200, home_warehouse_id="BLR", status="idle"),
                 Vehicle(id="VEH-22", type="truck", capacity_units=200, home_warehouse_id="MYS", status="idle"),
                 Vehicle(id="VEH-23", type="truck", capacity_units=200, home_warehouse_id="MAA", status="in_transit"),
+            ]
+        )
+        await session.flush()
+        session.add_all(
+            [
+                Parcel(
+                    id="PCL-5001",
+                    description="High-Pressure Valve Manifold",
+                    product_id="PV-220",
+                    quantity=45,
+                    transport_mode="road",
+                    status="delayed",
+                    origin_name="Coimbatore Supplier",
+                    origin_lat=11.0168,
+                    origin_lng=76.9558,
+                    destination_name="Chennai DC",
+                    destination_lat=13.0827,
+                    destination_lng=80.2707,
+                    current_location_name="NH-48 near Vellore",
+                    position_lat=12.9165,
+                    position_lng=79.1325,
+                    vehicle_id="VEH-23",
+                    shipment_id="SHP-1002",
+                    eta="Day 5",
+                    updated_at=now_ts,
+                ),
+                Parcel(
+                    id="PCL-5002",
+                    description="Pump Impeller Assembly",
+                    product_id="PV-220",
+                    quantity=35,
+                    transport_mode="rail",
+                    status="at_hub",
+                    origin_name="Bengaluru Rail Freight Hub",
+                    origin_lat=12.9716,
+                    origin_lng=77.5946,
+                    destination_name="Chennai DC",
+                    destination_lat=13.0827,
+                    destination_lng=80.2707,
+                    current_location_name="Katpadi Rail Junction",
+                    position_lat=12.9698,
+                    position_lng=79.1376,
+                    vehicle_id=None,
+                    shipment_id=None,
+                    eta="Day 2",
+                    updated_at=now_ts,
+                ),
+                Parcel(
+                    id="PCL-5003",
+                    description="Actuator Seal Kit",
+                    product_id="PV-220",
+                    quantity=20,
+                    transport_mode="air",
+                    status="in_transit",
+                    origin_name="Hyderabad Air Cargo",
+                    origin_lat=17.2403,
+                    origin_lng=78.4294,
+                    destination_name="Chennai Air Cargo",
+                    destination_lat=12.9941,
+                    destination_lng=80.1709,
+                    current_location_name="In Flight - Hyderabad-Chennai Corridor",
+                    position_lat=15.0500,
+                    position_lng=79.3500,
+                    vehicle_id=None,
+                    shipment_id=None,
+                    eta="Day 1",
+                    updated_at=now_ts,
+                ),
+                Parcel(
+                    id="PCL-5004",
+                    description="Bulk Valve Castings",
+                    product_id="PV-220",
+                    quantity=50,
+                    transport_mode="sea",
+                    status="in_transit",
+                    origin_name="Visakhapatnam Port",
+                    origin_lat=17.6868,
+                    origin_lng=83.2185,
+                    destination_name="Ennore Port Chennai",
+                    destination_lat=13.2600,
+                    destination_lng=80.3300,
+                    current_location_name="Bay of Bengal off Nellore Coast",
+                    position_lat=14.4426,
+                    position_lng=80.2500,
+                    vehicle_id=None,
+                    shipment_id=None,
+                    eta="Day 3",
+                    updated_at=now_ts,
+                ),
             ]
         )
 

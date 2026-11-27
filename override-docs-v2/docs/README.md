@@ -2,11 +2,9 @@
 
 **A human-agent collaboration platform for intelligent logistics operations.**
 
-OVERRIDE lets an operations manager and an AI agent work on the same evolving logistics task. The manager can interrupt the agent while it is working, change constraints, reject recommendations, compare alternatives and approve consequential actions. The agent investigates operational data, runs deterministic inventory calculations through tools, explains its findings and asks for human judgement when it needs it.
+OVERRIDE lets an operations manager and an AI agent work on the same evolving logistics task alongside an interactive 7-destination operations platform. The manager can interrupt the agent while it is working, change constraints, reject recommendations, compare alternatives, inspect simulated multi-modal parcels (`road`/`truck`, `rail`, `air`, `sea`/`maritime`) across an interactive Logistics Control Map, and approve consequential actions.
 
-> **Revision 2.** This set merges the strongest parts of two independent plans; see the decision log in [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md).
->
-> **Project status: documentation only.** No application code exists yet. Everything in this repository describes the intended system. See [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md).
+> **Project status:** Core backend implemented and verified (`26/26 pytest` passing in `override/backend/`). Showcase backend extensions (M1) and 7-destination React frontend (M3–M7) are tracked in [docs/PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/ROADMAP.md](ROADMAP.md).
 
 ## Problem statements
 
@@ -14,9 +12,9 @@ OVERRIDE lets an operations manager and an AI agent work on the same evolving lo
 |---|---|---|
 | Core | **PS3: Human-Agent Interaction** | *How* the human and the agent collaborate: a shared task, real interruption, plan versions, transparency, approval. |
 | Supporting | **PS2: Inventory Intelligence** | *What* is operationally feasible: availability, shortages, allocation, transfers, what-if calculations. |
-| Domain | **Logistics and supply chain** | *Where* it is applied: shipment disruptions across three warehouses. |
+| Domain | **Logistics and supply chain** | *Where* it is applied: shipment disruptions across three warehouses and 4-mode simulated parcel tracking (`road`/`rail`/`air`/`sea`). |
 
-OVERRIDE is not an inventory dashboard with a chatbot attached. The inventory engine exists to make the collaboration model demonstrable on a real operational problem.
+OVERRIDE is not an inventory dashboard with a chatbot attached. The inventory engine and 7-destination operational control shell make the collaboration model demonstrable on a real operational problem.
 
 ## Core innovation
 
@@ -30,10 +28,15 @@ Conventional agents are prompt-and-wait: the human submits a request, waits, rea
 - **Grounded prose.** The agent's explanation is checked: a figure that is not in the tool results replaces it with a template.
 - **Approval gate.** Only the execution service can change operational records, and only with a valid human approval bound to a hash of the exact actions shown.
 
-The exact mechanics are in [docs/AGENT_INTERACTION_MODEL.md](docs/AGENT_INTERACTION_MODEL.md).
+The exact mechanics are in [AGENT_INTERACTION_MODEL.md](AGENT_INTERACTION_MODEL.md).
 
-## Primary workflow
+## 7-Destination Platform & Primary Workflow
 
+- **WORKSPACE:** Operations Overview (`/overview`, post-login landing) · Human-Agent Workspace (`/workspace`, `/workspace/:taskId` — P0 12-component collaboration hub)
+- **OPERATIONS:** Logistics Control Map (`/logistics/map` — all simulated parcels across `road`/`truck`, `rail`, `air`, `sea`/`maritime`, parcel ID lookup/highlighting, and parcel creation) · Inventory & Warehouses (`/inventory`) · Shipments & Orders (`/shipments`, `/orders` tabs)
+- **CONTROL & GOVERNANCE:** Approvals & Decisions (`/approvals`) · Activity & Audit Trail (`/activity`) · Bottom Settings supporting drawer
+
+Primary disruption scenario (`S1`):
 1. Shipment `SHP-1001` (150 units) to the Bengaluru warehouse is delayed. Four customer orders (200 units) depend on it.
 2. The manager creates a task. The agent starts investigating the shipment, the affected orders and stock at Bengaluru, Mysuru and Chennai.
 3. **While the agent is working**, the manager reserves 100 units for a contractual customer (through the form, or typed and confirmed on a draft card). The agent's current run is superseded and a new run starts with the reservation in force.
@@ -42,17 +45,17 @@ The exact mechanics are in [docs/AGENT_INTERACTION_MODEL.md](docs/AGENT_INTERACT
 6. The agent presents two compliant options and states what full coverage would cost beyond the budget.
 7. The manager selects an option and approves it. The simulated operational state is updated and the decision is recorded.
 
-The full scenario data and expected numbers are in [docs/DATA_MODEL.md](docs/DATA_MODEL.md#7-seed-scenario).
+The full scenario data and expected numbers are in [DATA_MODEL.md](DATA_MODEL.md#7-seed-scenario).
 
 ## Architecture overview
 
 ```mermaid
 flowchart LR
-  UI[React workspace] -- REST --> API[FastAPI]
+  UI[React 7-Destination Platform] -- REST --> API[FastAPI]
   API -- SSE task events --> UI
   API --> COLLAB[Collaboration engine]
   COLLAB --> RUNNER[Agent runner]
-  RUNNER --> AGENT[Agent orchestrator + LLM]
+  RUNNER --> AGENT[Agent orchestrator + OpenAICompatibleLLMClient]
   AGENT -- read-only tools --> INV[Inventory service]
   AGENT -- read-only tools --> PLAN[Planning service]
   COLLAB --> EXEC[Execution service]
@@ -62,51 +65,52 @@ flowchart LR
   EXEC --> DB
 ```
 
-Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Details: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Technology stack
 
 | Layer | Choice |
 |---|---|
-| Frontend | React + Vite + TypeScript, Tailwind CSS, shadcn/ui, TanStack Query, MapLibre GL, Lucide icons, IBM Plex |
+| Frontend | React + Vite + TypeScript (strict), Tailwind CSS, shadcn/ui, TanStack Query, MapLibre GL, fetch SSE client, Lucide icons, IBM Plex Sans/Mono, `motion`, `cmdk`, `sonner`, `vaul`, `@number-flow/react`, `recharts`, `three` / `@react-three/fiber` + isometric 3D SVGs, `zustand` (ephemeral UI/highlight state only) |
 | Backend | FastAPI, Pydantic v2, SQLAlchemy 2 (async), single Uvicorn worker |
-| Agent | Tool-calling LLM behind a provider-agnostic interface (Pydantic AI proposed), plus a scripted fallback |
-| Database and auth | Supabase Postgres and Supabase Auth (email + password) |
-| Live updates | Server-Sent Events from FastAPI |
-| Shared types | TypeScript client generated from the FastAPI OpenAPI schema |
-| Tests | pytest (backend), Playwright (demo flow), an API-only comparison script (evaluation) |
+| Agent | `OpenAICompatibleLLMClient` over `httpx` (`LLMClient` protocol), plus a deterministic scripted fallback |
+| Database and auth | Supabase Postgres (`asyncpg` / `aiosqlite` in tests) and Supabase Auth (email + password) |
+| Live updates | Server-Sent Events from FastAPI (`Last-Event-ID` replay) |
+| Tests | pytest (backend), Playwright (E2E suite), API-only comparison script (`scripts/compare.py`) |
 
 ## Setup
 
-> These are the **target** setup steps. They will work once Phase 0 of the [implementation plan](docs/IMPLEMENTATION_PLAN.md) is complete.
-
 ```bash
 # Backend
-cd backend
-python -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
-cp .env.example .env            # fill in the values below
-python -m db.apply_schema       # creates tables in Supabase Postgres
-python -m db.seed               # loads the simulated scenario
+cd override/backend
+uv venv && source .venv/bin/activate   # or python -m venv .venv
+uv pip install -e ".[dev]"
+cp .env.example .env                   # fill in the values below
+python -m db.apply_schema              # creates tables in Supabase Postgres
+python -m db.seed                      # loads the simulated scenario
 uvicorn app.main:app --reload --workers 1
 
-# Frontend
-cd frontend
+# Backend tests (SQLite offline)
+pytest
+
+# Frontend (once M3 scaffold is complete)
+cd override/frontend
 npm install
 cp .env.example .env
-npm run generate:api            # TypeScript types from OpenAPI
 npm run dev
 ```
 
 | Backend variable | Purpose |
 |---|---|
 | `DATABASE_URL` | Supabase Postgres connection string |
-| `SUPABASE_URL` | Project URL, used to verify access tokens |
-| `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY` | Language model configuration |
+| `SUPABASE_URL` | Project URL, used to verify access tokens via JWKS |
+| `SUPABASE_JWT_SECRET` | Optional HS256 JWT secret for local/test token verification |
+| `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY`, `LLM_BASE_URL` | OpenAI-compatible language model configuration (default `openai` / `gpt-4o-mini`) |
 | `AGENT_MODE` | `llm` or `scripted` |
 | `ALLOW_SCRIPTED_AGENT` | Default `false`. Must be `true` for `scripted` to start (tests and the labelled demo fallback) |
-| `AGENT_STEP_MIN_DURATION_MS` | Minimum visible duration of an agent activity (demo pacing). Default `0`; set only in the demo and evaluation environments |
-| `CORS_ORIGINS` | Allowed frontend origins |
+| `AGENT_STEP_MIN_DURATION_MS` | Minimum visible duration of an agent activity (demo pacing). Default `0` |
+| `STALE_INVENTORY_HOURS` | Hours threshold before inventory is flagged `stale` (default `24`) |
+| `CORS_ORIGINS` | Allowed frontend origins (default `http://localhost:5173`) |
 
 | Frontend variable | Purpose |
 |---|---|
@@ -118,24 +122,28 @@ npm run dev
 
 | Document | Contents |
 |---|---|
-| [PRD](docs/PRD.md) | Requirements, scope, acceptance criteria |
-| [Architecture](docs/ARCHITECTURE.md) | Components, flows, boundaries, decisions |
-| [Agent interaction model](docs/AGENT_INTERACTION_MODEL.md) | Task lifecycle, interruption, replanning, approval |
-| [Data model](docs/DATA_MODEL.md) | Tables, relationships, seed scenario |
-| [API contracts](docs/API_CONTRACTS.md) | Endpoints, payloads, events, errors |
-| [Design](docs/DESIGN.md) | Visual and interaction design |
-| [Rules](docs/RULES.md) | Development rules for the implementing agent |
-| [Implementation plan](docs/IMPLEMENTATION_PLAN.md) | Phased build order with acceptance criteria |
-| [Evaluation plan](docs/EVALUATION_PLAN.md) | Comparison against a prompt-and-wait baseline |
-| [Demo plan](docs/DEMO_PLAN.md) | Judge-facing demonstration script |
-| [Project status](docs/PROJECT_STATUS.md) | Live tracker and decision log |
+| [PRD](PRD.md) | Requirements, scope, acceptance criteria |
+| [Architecture](ARCHITECTURE.md) | Components, flows, boundaries, decisions |
+| [Agent interaction model](AGENT_INTERACTION_MODEL.md) | Task lifecycle, interruption, replanning, approval |
+| [Data model](DATA_MODEL.md) | Tables, relationships, seed scenario (S1, S2, 4-mode parcels) |
+| [API contracts](API_CONTRACTS.md) | Endpoints, payloads, events, errors |
+| [Design](DESIGN.md) | Glassmorphism, 3D assets, spring motion, tokens, 7-page layout, resilience |
+| [Rules](RULES.md) | Binding development rules (`C1`–`C13`) |
+| [Roadmap](ROADMAP.md) | Authoritative M1–M7 + E2E showcase implementation roadmap |
+| [Design System Mapping](DESIGN_SYSTEM_MAPPING.md) | 3-layer tokens, WCAG AA ratios, 47-component inventory |
+| [Figma Specs](FIGMA_SPECS.md) | Figma-ready variable, Auto Layout, component & frame specs |
+| [Docs Verification](DOCS_VERIFICATION.md) | Backend alignment & `diff -rq` cross-directory parity log |
+| [Implementation plan](IMPLEMENTATION_PLAN.md) | Historical Phase 0–8 blueprint (superseded for frontend by `ROADMAP.md`) |
+| [Evaluation plan](EVALUATION_PLAN.md) | Comparison against a prompt-and-wait baseline |
+| [Demo plan](DEMO_PLAN.md) | Judge-facing demonstration script |
+| [Project status](PROJECT_STATUS.md) | Live tracker and decision log |
 
 ## Honest limitations
 
-- All operational data is **simulated**. There is no live GPS, fleet, ERP, WMS or TMS integration.
+- All operational data, parcels, and vehicle coordinates are **simulated**. There is no live GPS, fleet, ERP, WMS or TMS integration.
 - Executed actions change simulated records only.
 - The scripted agent is a labelled fallback and test tool; it is off by default and never part of evaluation results.
 - The model's contribution is deliberately bounded: it chooses which evidence to gather, drafts constraints from typed text, explains trade-offs and asks when no option fits. The quantities come from the planner.
 - Reverse logistics, multi-agent orchestration and optimisation solvers are future extensions.
-- No evaluation has been run yet. No performance claims are made.
-- Without the optional baseline-plus-information condition, the human study cannot separate the effect of seeing the agent's work from the effect of interrupting it.
+- No human evaluation session has been run yet. No performance claims are made.
+- Without the optional baseline-plus-information condition and a third scenario (S3), the human study cannot separate the effect of seeing the agent's work from the effect of interrupting it.

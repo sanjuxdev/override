@@ -54,7 +54,7 @@ Running BI is **optional (should have)**:
 
 ## 3. Tasks
 
-Each participant completes one task per condition, using matched scenarios with different entities so a later task is not a repeat. Scenario data is in the [data model](DATA_MODEL.md#7-seed-scenario) (S1 Bengaluru, S2 Chennai). A third matched scenario S3 is needed only for the three-condition design and is **not yet defined**; until it is, the three-condition design cannot be run.
+Each participant completes one task per condition, using matched scenarios with different entities so a later task is not a repeat. Scenario data is in the [data model](DATA_MODEL.md#7-seed-scenario) (S1 Bengaluru, S2 Chennai — both seeded in `backend/db/seed.py` and verified in `pytest`). A third matched scenario S3 is needed only for the three-condition design and is **not yet defined**; until it is, the three-condition human study cannot be run.
 
 | | Task 1 (S1) | Task 2 (S2) |
 |---|---|---|
@@ -68,7 +68,7 @@ Revealing context after the task has started is deliberate. It reproduces the re
 
 **Correct outcome** is defined in advance from the planner: an approved option that is compliant with all revealed instructions. For S1 this is Option A or B of plan v2; for S2 it is the equivalent pair ([data model](DATA_MODEL.md#8-scenario-s2-chennai)).
 
-Before any session, tests must confirm that the S2 planner outputs match the data model. S2 is defined in the documents; it is not yet seeded or tested.
+S2 is seeded in `backend/db/seed.py` and verified against the data model in `tests/test_phase1_operations.py` and `tests/test_phase8_hardening_and_e2e.py`.
 
 ## 4. Metrics
 
@@ -159,7 +159,7 @@ Keep one row per task in `evaluation/results.csv`:
 
 `participant, experience, group, condition, task, correct, completion_s, human_inputs, rework_cycles, replan_latency_ms_median, findings_reused, compliance, invalid_actions, agent_errors, control_mean, trust_verified_approve, trust_stale_approve, notes`
 
-Part A rows use `participant = auto` and add the injection offset in `notes`.
+Note: `backend/scripts/compare.py` outputs a 12-column Part A automated CSV subset (`participant, condition, task, correct, completion_s, human_inputs, rework_cycles, replan_latency_ms_median, findings_reused, invalid_actions, agent_errors, notes`), omitting the Part B human-study columns (`experience`, `group`, `compliance`, `control_mean`, `trust_*`). Part A rows use `participant = auto` and record the injection offset in `notes`.
 
 **Failure cases must be recorded**, including: tasks not completed, wrong final plans, draft misreadings by the interpreter, agent run failures, rejected explanations, participants confused by the interface, and any case in which the baseline performed better.
 

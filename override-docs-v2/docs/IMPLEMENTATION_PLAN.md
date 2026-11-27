@@ -1,20 +1,22 @@
-# Implementation Plan
+# Implementation Plan (Historical Phases 0–8)
+
+> **Status & Authoritative Roadmap Notice:** Backend **Phases 0–5 and 7-backend (7.1, 7.3, 7.4, 7.5)** are **COMPLETED and verified** (`26/26 pytest` passing in `override/backend/`). For the active stakeholder showcase build (`M1`–`M7` + `E2E Testing Track` covering the 7-destination sidebar shell, glassmorphism, 3D logistics assets, 4-mode simulated `parcels`, and Playwright E2E), see **[ROADMAP.md](ROADMAP.md)** as the authoritative build plan.
 
 A phased roadmap for the implementing agent. Read [RULES.md](RULES.md) first. Contracts are in [API_CONTRACTS.md](API_CONTRACTS.md), tables in [DATA_MODEL.md](DATA_MODEL.md), behaviour in [AGENT_INTERACTION_MODEL.md](AGENT_INTERACTION_MODEL.md).
 
 ## Overview
 
-| Phase | Outcome | Demo-critical |
+| Phase | Outcome | Status |
 |---|---|---|
-| 0 | Repository, tooling, Supabase project, auth | Yes |
-| 1 | Operational data, snapshot API, reset | Yes |
-| 2 | Inventory and planning services | Yes |
-| 3 | Collaboration engine with a scripted agent | **Yes: the PS3 core** |
-| 4 | LLM agent and instruction interpreter | Yes |
-| 5 | Approval and execution | Yes |
-| 6 | Frontend workspace | Yes |
-| 7 | Baseline mode and metrics | Yes, for evaluation |
-| 8 | Hardening and demo preparation | Yes |
+| 0 | Repository, tooling, auth dependency (`GET /me`, `/health`) | **Completed (backend)**; frontend scaffold moved to [ROADMAP.md](ROADMAP.md) **M3** |
+| 1 | Operational data, snapshot API, S1/S2 seed & reset | **Completed (backend)**; `parcels` extension in **M1** |
+| 2 | Inventory and planning services | **Completed (backend, verified S1 & S2)** |
+| 3 | Collaboration engine with a scripted agent | **Completed (backend, verified interruption & `StaleRunError`)** |
+| 4 | LLM agent (`OpenAICompatibleLLMClient`) and instruction interpreter | **Completed (backend, verified with fake LLM)** |
+| 5 | Approval and execution | **Completed (backend, verified hash & transaction rollback)** |
+| 6 | Frontend workspace | **Superseded by [ROADMAP.md](ROADMAP.md) M3–M6** (7-destination shell + 12 workspace components + 4-mode parcel map + governance) |
+| 7 | Baseline mode and metrics | **7.1, 7.3, 7.4, 7.5 Completed (backend)**; 7.2 Baseline UI in **M4** |
+| 8 | Hardening and demo preparation | **Backend hardening verified**; E2E & showcase hardening in **E2E Track + M7** |
 
 ```mermaid
 flowchart LR

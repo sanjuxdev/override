@@ -9,7 +9,7 @@ OVERRIDE is two deployable units and one managed database.
 ```mermaid
 flowchart TB
   subgraph Browser
-    UI[React workspace]
+    UI[React 7-Destination Platform]
   end
   subgraph FastAPI["FastAPI process (single worker)"]
     ROUTES[API routes]
@@ -22,7 +22,7 @@ flowchart TB
     PLAN[Planning service]
     EXEC[Execution service]
   end
-  LLM[(LLM provider)]
+  LLM[(OpenAI-compatible LLM)]
   DB[(Supabase Postgres)]
   AUTH[Supabase Auth]
 
@@ -52,8 +52,8 @@ flowchart TB
 
 | Component | Module | Responsibility | Must not |
 |---|---|---|---|
-| **React workspace** | `frontend/src` | Render task state, map, plans; send interventions and approvals; consume the event stream | Compute inventory or plan figures; write to Supabase tables |
-| **API routes** | `backend/app/api` | Authentication, request validation, mapping HTTP to services | Contain business logic |
+| **React 7-destination platform** | `frontend/src` | Render 7 destinations (`/overview`, `/workspace`, `/logistics/map`, `/inventory`, `/shipments` & `/orders`, `/approvals`, `/activity`) + Settings drawer, 4-mode simulated parcel map + lookup/add/highlight, 12 workspace components, 3D logistics assets (`@react-three/fiber` + isometric SVGs), and consume SSE; use `zustand` strictly for ephemeral UI/map highlight state | Compute inventory or plan figures; duplicate TanStack Query server state; write to Supabase tables; persist task state in `localStorage` |
+| **API routes** | `backend/app/api` | Authentication, request validation, mapping HTTP to services (including `parcels`, global `/approvals`, `/activity`, `/settings`) | Contain business logic |
 | **Collaboration engine** | `services/collaboration.py` | Owns task state: status transitions, `revision`, constraints, questions, plan versions, approvals, event log. The only writer of task tables. | Call the LLM |
 | **Agent runner** | `services/runner.py` | Holds one asyncio task per active agent run; starts, cancels and supersedes runs | Persist anything itself |
 | **Agent orchestrator** | `services/agent/orchestrator.py` | Runs the tool-calling loop; records activities; submits outputs through the collaboration engine | Write to operational tables; pass constraints to the planner |
@@ -143,7 +143,7 @@ sequenceDiagram
 - **Tools are read-only or compute-only.** The complete list is in the [interaction model](AGENT_INTERACTION_MODEL.md#3-agent-run-and-activity-lifecycle). There is no tool that writes operational data or approves anything.
 - **Constraints never pass through the model on the way to the planner.** `generate_plan_options` takes no constraint arguments. The planning service loads active constraints for the task from the database.
 - **The model writes prose only.** Plan figures shown in the UI are rendered from the planner's structured output. The model contributes the explanation text and the wording of questions. The explanation guard rejects any prose that contains a figure not present in the run's tool results and substitutes the template (must-have, numeric form).
-- **Provider-agnostic.** The orchestrator depends on a small interface (`run_with_tools`, `structured_output`). Pydantic AI is the proposed implementation; the model is configured by environment variable. *Proposal: the specific provider and model are not yet chosen.*
+- **Provider-agnostic OpenAI-compatible HTTP client.** The orchestrator and interpreter depend on the `LLMClient` protocol (`run_with_tools`, `structured_output`) implemented by `OpenAICompatibleLLMClient` over `httpx` in `services/agent/llm.py`, configured via `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY`, and `LLM_BASE_URL` in `config.py` (defaults: `openai` / `gpt-4o-mini`). No third-party agent framework (such as Pydantic AI) is used.
 - **Scripted mode.** `AGENT_MODE=scripted` replaces the LLM with a fixed tool sequence and templated explanations. It uses the same runner, guards and events, so interruption behaves identically. It is for tests and the labelled demo fallback only: it starts only when `ALLOW_SCRIPTED_AGENT=true` (default false), the UI shows a "Scripted agent" label, the run records `agent_mode`, and its runs are excluded from evaluation results.
 - **Pacing.** `AGENT_STEP_MIN_DURATION_MS` defaults to 0. Only the demo and evaluation environment files set it.
 
@@ -159,7 +159,7 @@ Pure functions over three inputs: inventory snapshot, affected orders, active co
 6. For each binding constraint, compute the smallest relaxation that gives full coverage.
 7. Mark every option `compliant` or list its `violations`.
 
-The data set is small, so exhaustive enumeration is sufficient. No solver is used. Expected outputs for the seed scenario are in the [data model](DATA_MODEL.md#7-seed-scenario) and must be encoded as tests.
+The data set is small, so exhaustive enumeration is sufficient. No solver is used. Expected outputs for the seed scenario are in the [data model](DATA_MODEL.md#7-seed-scenario) and are verified in backend `pytest` suites.
 
 ## 6. Live updates
 
@@ -173,24 +173,26 @@ The data set is small, so exhaustive enumeration is sufficient. No solver is use
 | Boundary | Rule |
 |---|---|
 | Browser to database | Not allowed. Row Level Security is enabled on every table with no policies for the `anon` and `authenticated` roles. The Supabase client in the browser is used for sign-in only. |
-| Browser to API | Every request carries a Supabase access token. FastAPI verifies signature, expiry and audience against the project's signing keys, then loads the user's role from `profiles`. |
+| Browser to API | Every request carries a Supabase access token. FastAPI verifies signature, expiry and audience against the project's signing keys (`HS256` / `JWKS`), then loads the user's role from `profiles`. |
 | API to database | FastAPI connects with a server-side Postgres credential that is never sent to the browser. |
 | LLM to data | The model sees tool results only. It has no database access and no write tools. |
-| Approval | Only users with role `operations_manager` can approve. Checked server-side. The server derives the actions from the stored plan option and compares their hash with the approval's `payload_hash`; it never executes a payload sent by the client. |
+| Approval | Only users with role `operations_manager` can approve (or create simulated parcels / reset demo). Checked server-side. The server derives the actions from the stored plan option and compares their hash with the approval's `payload_hash`; it never executes a payload sent by the client. |
 | Secrets | LLM and database credentials exist only in backend environment variables. |
 
-## 8. Repository layout (proposed)
+## 8. Repository layout
 
 ```
 override/
   README.md
-  docs/
+  memory.md
+  frontend-memory.md
+  override-docs-v2/docs/
   backend/
     pyproject.toml
     app/
-      main.py  config.py  auth.py
-      api/        operations.py  tasks.py  approvals.py  events.py  admin.py
-      schemas/    operations.py  tasks.py  plans.py  constraints.py  events.py
+      main.py  config.py  auth.py  errors.py
+      api/        operations.py  inventory.py  parcels.py  tasks.py  approvals.py  activity.py  events.py  admin.py
+      schemas/    operations.py  parcels.py  governance.py  tasks.py  constraints.py
       db/         session.py  models.py
       services/
         inventory.py  planning.py  collaboration.py  runner.py
@@ -200,10 +202,24 @@ override/
     scripts/      compare.py
     tests/
   frontend/
+    package.json  tsconfig.json  vite.config.ts  index.html
     src/
-      api/        generated types, client, event stream
-      features/   workspace/  map/  plan/  constraints/  activity/  approval/  baseline/
-      components/ui/
+      styles/     tokens.css  globals.css
+      api/        client.ts  types.ts  sse.ts
+      lib/        auth.ts  format.ts  motion.ts  ui-store.ts
+      hooks/      useTaskStream.ts
+      components/
+        ui/         Button, Badge, GlassPanel, Dialog, Drawer, Input, Select, Tabs, Table, Tooltip, Skeleton, AlertBanner
+        layout/     AppShell, PersistentSidebar, TopContextBar
+        3d/         Asset3DFrame, Truck3D, Train3D, Aircraft3D, Vessel3D, ParcelCrate3D, WarehouseHub3D
+        settings/   SettingsDrawer
+        overview/   OverviewKpiGrid, DisruptionSummaryCard, ModeDistributionPanel, RecentTasksGovernancePanel
+        workspace/  12 integrated collaboration components
+        map/        LogisticsControlMap, ModeMarkerLayer, MovingVehicleLayer, WarehouseHubLayer, RouteLaneLayer, ParcelLookupBar, AddParcelModal, ParcelDetailCard
+        operations/ InventoryTable, ShipmentsOrdersTabs, ParcelsAndShipmentsView, CustomerOrdersTable
+        governance/ ApprovalsTable, ApprovalInspectionModal, ActivityAuditTable, AuditPayloadDrawer
+      pages/      SignInPage, OverviewPage, WorkspacePage, WorkspaceTaskPage, LogisticsMapPage, InventoryPage, ShipmentsOrdersPage, ApprovalsPage, ActivityPage
+    e2e/          Playwright specs + helpers
 ```
 
 ## 9. Architectural decisions
@@ -217,14 +233,15 @@ override/
 | D5 | Full replan on every revision, diff against previous version | The planner runs in milliseconds; partial recomputation adds risk without benefit. What is preserved is the investigation, not plan fragments. | Decided |
 | D6 | SSE, single worker, in-process bus | Smallest thing that streams reliably | Decided, with limitation |
 | D7 | Scripted agent fallback | Demo resilience; lets the interruption path be tested without model variance | Decided |
-| D8 | Text primary keys for operational entities (`BLR`, `ORD-2001`) | Readable in tool results, logs and the UI | Proposal |
-| D9 | Pydantic AI as the agent library | Model-agnostic tool calling with typed outputs | Proposal |
-| D10 | Free OSM-based MapLibre style | No paid key; usage terms must be checked before the demo | Proposal |
+| D8 | Text primary keys for operational entities (`BLR`, `ORD-2001`, `PCL-4001`) | Readable in tool results, logs, map lookups and the UI | Decided (implemented) |
+| D9 | Direct `OpenAICompatibleLLMClient` over `httpx` behind `LLMClient` protocol | Zero agent-framework bloat; deterministic cancellation on `await` | Decided (implemented) |
+| D10 | Free OSM-based MapLibre style with `"Simulated positions"` label | No paid key required; clear simulated-data disclosure | Decided |
 | D11 | Typed instructions are parsed to a draft and applied only on human confirmation | A misread message must not cancel good work; the model never applies a constraint | Decided |
 | D12 | Approvals carry a SHA-256 payload hash checked at decision and execution | Proves the human approved exactly the actions that run | Decided |
 | D13 | Scripted agent is off by default and labelled when on; pacing delay defaults to 0 | No hidden stand-in for the model; no artificial delay in real use | Decided |
 | D14 | Explanation number check is must-have in numeric form | Cheap way to enforce rule C1 on prose | Decided |
-| D15 | Baseline-plus-information condition and an API-only comparison script | Controls the information-display confound; gives an evaluation path without participants | Decided (BI in the human study is optional) |
+| D15 | Baseline-plus-information condition and an API-only comparison script | Controls the information-display confound; gives an evaluation path without participants | Decided (implemented in backend) |
+| D16 | 7-destination sidebar shell, glassmorphism, 3D logistics assets, Apple-style springs, 4-mode simulated `parcels` & global governance endpoints | Approved stakeholder showcase UX (R1–R7) while preserving `C1`–`C13` | Decided |
 
 ## 10. Deployment
 
@@ -232,6 +249,6 @@ override/
 |---|---|
 | Frontend | Any static host. |
 | Backend | A host that keeps one long-lived process and allows long HTTP responses (for SSE). Serverless function hosts are unsuitable. |
-| Database | Supabase project. With SQLAlchemy and `asyncpg`, use the direct connection or the session-mode pooler. The transaction-mode pooler does not support prepared statements unless the statement cache is disabled. |
+| Database | Supabase project. With SQLAlchemy and `asyncpg`, use the direct connection or the session-mode pooler. The transaction-mode pooler disables prepared statements (`statement_cache_size=0` in `app/db/session.py`). |
 
 A local run on one laptop is the primary demo configuration.

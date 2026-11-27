@@ -1,119 +1,88 @@
 # Project Status
 
-Living document. Update it at the end of every phase. Mark an item done only after its acceptance criteria in the [implementation plan](IMPLEMENTATION_PLAN.md) have been verified in the repository.
+Living document. Update it at the end of every milestone. Mark an item done only after its acceptance criteria in the [roadmap](ROADMAP.md) (or historical [implementation plan](IMPLEMENTATION_PLAN.md)) have been verified in the repository.
 
 **Last updated:** 2026-11-27
-**Overall state:** Core backend implemented and verified (26/26 pytest passing against async SQLite + fake LLM). Frontend, live Supabase Postgres/Auth, and live LLM rehearsal pending.
+**Overall state:** Core backend (Phases 0–5, 7-backend) implemented and verified (`26/26 pytest` passing). Milestone M2 documentation alignment, design-system mapping, roadmap, and Figma specs complete. Milestone M1 (backend `parcels` & global governance extensions) and Milestones M3–M7 + E2E (7-destination React showcase & Playwright verification) tracked below.
 
 ## Summary
 
 | Area | State |
 |---|---|
-| Documentation set | Complete (revision 2) |
-| Backend | Core phases 0–5, 7-backend implemented and tested (26/26 pytest) |
-| Frontend | Not started (Phase 6) |
-| Database schema and seed | Implemented (`schema.sql`, `apply_schema.py`, `seed.py` for S1 & S2); awaiting live Supabase connection |
-| Evaluation | Metrics, export, and `compare.py` implemented; no live LLM evaluation run yet |
+| Documentation & specs (`DOCS_VERIFICATION.md`) | Aligned across all 8 shared `frontend-building/` & `override-docs-v2/docs/` files (`diff -rq` 0 diffs) + 4 extra docs + `ROADMAP.md`, `DESIGN_SYSTEM_MAPPING.md`, `FIGMA_SPECS.md` |
+| Core Backend (Phases 0–5, 7-backend) | **Completed & verified** (`26/26 pytest` passing against async SQLite + fake LLM; live Supabase Postgres/Auth ready via `.env`) |
+| Showcase Backend Extensions (M1) | In progress (`parcels` across 4 modes, `GET /approvals`, `GET /activity`, `GET /settings`) |
+| Showcase Frontend (M3–M6) | Planned (`override/frontend/`, 7-destination shell, P0 workspace, P1 4-mode map, P2 governance, worst-case resilience) |
+| Database schema & seed | Core 20 tables + S1/S2 seed implemented (`schema.sql`, `apply_schema.py`, `seed.py`); `parcels` additive schema in M1 |
+| Evaluation | Metrics, export, and `compare.py` implemented; no live LLM evaluation session run yet |
 
-## Completed
+## Completed (Verified)
 
-| Item | Verified by |
+| Phase / Item | Verified by |
 |---|---|
-| README and eleven documents in `docs/` | Cross-checked for consistent terms, figures and links on 2026-11-27 |
-| Technology stack agreed: FastAPI, React, Supabase | Team decision |
-| Revision 2 of the documents: draft-and-confirm for typed text, payload-hash approvals, explanation check as must-have, baseline-plus-information condition, scripted comparison script, scenario S2 defined, scripted agent off by default, frontend design rules | Compared against an independent second plan; decisions D-008 to D-014 below |
+| Phase 0: Backend skeleton, config, error format, CORS, `GET /health`, Auth (`GET /me`, JWT + `profiles` role guard) | `override/backend/app/` + `tests/test_phase0_auth.py` |
+| Phase 1: `schema.sql` (20 tables, RLS enabled), SQLAlchemy models, S1 & S2 seed + `POST /api/v1/admin/reset-demo`, `GET /operations/snapshot` | `override/backend/db/` + `tests/test_phase1_operations.py` |
+| Phase 2: Deterministic inventory & planning services (`availability`, `affected_orders`, S1 & S2 planner outputs, relaxations, `actions_for_option`, SHA-256 `hashing.py`) | `tests/test_phase2_planning.py` |
+| Phase 3: Event log & SSE replay (`Last-Event-ID`), task state machine & revisions, asyncio runner, `commit_run_output` (`StaleRunError`), scripted agent, interventions, findings reuse, plan versions + diffs, questions, control, what-if, option rejection | `tests/test_phase3_collaboration.py`, `tests/test_phase3_interruption.py` |
+| Phase 4: `OpenAICompatibleLLMClient` (`httpx`), orchestrator loop (12-tool limit, retry), read-only `POST /constraints/parse` interpreter, explanation numeric check | `tests/test_phase4_llm_and_interpreter.py` |
+| Phase 5: Select, invalidation, `POST /approvals/{id}/decision`, transactional `execution.py` + `payload_hash` check + revalidation rollback | `tests/test_phase5_approval_execution.py` |
+| Phase 7 (backend): `baseline` & `baseline_info` (`POST /tasks/{id}/messages`), `GET /tasks/{id}/metrics`, `GET /tasks/{id}/export`, `scripts/compare.py` | `tests/test_phase7_baseline_and_metrics.py`, `tests/test_phase8_hardening_and_e2e.py` |
+| **Milestone M2**: Full doc/backend alignment (`19` backend discrepancies fixed, `diff -rq` 0 diffs on 8 shared files), `DESIGN.md` R6/R7 updates, `DOCS_VERIFICATION.md`, `DESIGN_SYSTEM_MAPPING.md`, `ROADMAP.md`, `FIGMA_SPECS.md` | Cross-checked directly against `override/backend/` (`DOCS_VERIFICATION.md`) |
 
-## In progress
+## Active & Planned Milestones (Showcase Build — see [ROADMAP.md](ROADMAP.md))
 
-*Nothing.*
+| Milestone | Scope | Dependencies | State |
+|---|---|---|---|
+| **M1** | Runtime provisioning (`uv`/Python 3.12, Node 22, Playwright) + `parcels` schema/seed/APIs (`GET/POST /parcels`, `GET /parcels/{id}`, `truck->road`, `maritime->sea`) + `GET /approvals`, `GET /activity`, `GET /settings` + pytest | none | In progress |
+| **M2** | Docs alignment (`frontend-building/` & `override-docs-v2/docs/`), `DESIGN.md` R6/R7 updates, `DOCS_VERIFICATION.md`, `DESIGN_SYSTEM_MAPPING.md`, `ROADMAP.md`, `FIGMA_SPECS.md` | none | **Completed** |
+| **M3** | Frontend scaffold (`override/frontend/`), tokens, 3D logistics assets, Auth (`/signin` -> `/overview`), 7-destination sidebar + Settings drawer, `/overview` | M1, M2 | Planned |
+| **M4 (P0)** | `/workspace` & `/workspace/:taskId` (fetch SSE `Last-Event-ID` + all 12 integrated workspace components + baseline modes) | M1, M3 | Planned |
+| **M5 (P1)** | `/logistics/map` (MapLibre GL, 4 modes, parcel ID lookup/add/highlight, `"Simulated positions"`/`"Simulated data"`), `/inventory`, `/shipments` & `/orders` tabs | M1, M3 | Planned |
+| **M6 (P2)** | `/approvals`, `/activity`, full written skeleton/empty/error states & worst-case stress fixture verification | M1, M3 | Planned |
+| **E2E Track** | Opaque-box Playwright suite (Tiers 1–4) + `TEST_INFRA.md` + `TEST_READY.md` | M1, M3 | Planned |
+| **M7** | Final Milestone: sequential Playwright Tiers 1–4 pass + Tier 5 adversarial hardening | M4, M5, M6, E2E | Planned |
 
-## Blocked
+## Pending: Optional / Post-Showcase
 
-*Nothing. See "Open questions" for decisions that will block later phases.*
-
-## Pending: demo-critical
-
-| Phase | Item | State |
-|---|---|---|
-| 0 | Repository, backend and frontend skeletons | Pending |
-| 0 | Supabase project, Auth user, token verification | Pending |
-| 1 | `schema.sql` for all tables, RLS enabled | Pending |
-| 1 | Seed scenarios S1 and S2 and demo reset | Pending |
-| 1 | S2 planner results verified by tests (hand-worked in the data model) | Pending |
-| 1 | `GET /operations/snapshot` | Pending |
-| 2 | Inventory service with tests | Pending |
-| 2 | Planning service matching all expected results | Pending |
-| 3 | Event log and SSE stream with replay | Pending |
-| 3 | Task state machine and revisions | Pending |
-| 3 | Runner, run guard, scripted agent | Pending |
-| 3 | Interventions that supersede runs; findings reuse | Pending |
-| 3 | Plan versions with changes; agent questions | Pending |
-| 4 | LLM orchestrator and instruction interpreter (draft endpoint) | Pending |
-| 4 | Explanation number check | Pending |
-| 5 | Approval, invalidation, execution | Pending |
-| 6 | Workspace: map, inventory, timeline, constraints, plan, question, approval | Pending |
-| 7 | Baseline and baseline-plus-information modes, metrics endpoint | Pending |
-| 7 | Scripted comparison script | Pending |
-| 8 | Rehearsals and evaluation sessions | Pending |
-
-## Pending: can be postponed
-
-Vehicle animation · `customer_priority` and `exclude_warehouse` controls in the UI · what-if drawer · constraint editing · pause and resume · viewer role · trust probe cards · baseline-plus-information in the human study · semantic explanation check.
+Vehicle animation along lanes (beyond simulated position updates) · baseline-plus-information in a human participant study · Scenario S3 definition · semantic (word-form) explanation check beyond numeric match.
 
 ## Dependencies
 
 | Item | Needs |
 |---|---|
-| Phase 4 | An LLM provider account, model choice and API key |
-| Phase 0 | A Supabase project |
-| Phase 6 map | A MapLibre style URL with acceptable usage terms |
-| Phase 6 fonts and icons | IBM Plex (open licence) and `lucide-react` |
+| Live LLM mode | An OpenAI-compatible LLM provider API key (`LLM_API_KEY`) and model choice |
+| Live Supabase mode | A Supabase project (`DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_JWT_SECRET`) |
+| MapLibre map | A free OSM-based MapLibre vector/raster style URL (`VITE_MAP_STYLE_URL`) |
+| Fonts and icons | IBM Plex Sans & IBM Plex Mono (open licence) and `lucide-react` |
 | Deployment (if not local) | A backend host that supports one long-lived process and SSE |
-| Evaluation | Participants who did not build the system |
+| Evaluation (Part B) | External participants who did not build the system |
 
 ## Known limitations (by design)
 
-- All operational data and all executed actions are simulated.
-- One product, single-product orders, no partial fulfilment.
+- All operational data, parcel coordinates, vehicle positions, and executed actions are **simulated**.
+- One product (`CU-450` in S1, `PV-220` in S2), single-product orders, no partial fulfilment.
 - One backend worker; the event bus is in-process.
-- One human editor per task; concurrent human edits are rejected by revision check, not merged.
+- One human editor per task; concurrent human edits are rejected by `expected_revision` check (`409`), not merged.
 - The plan is recalculated in full after each change. Only investigation findings are reused.
 - Cancelling an LLM call stops waiting for it; the provider may still complete it.
 - A backend restart fails the active run; the human retries.
-- Desktop layout only.
-- The scripted agent is a labelled fallback and test tool; its runs are not evaluation data.
-- The information-display confound is uncontrolled in the human study unless the baseline-plus-information condition is run (needs about 12 participants and a third matched scenario, not yet defined).
-- Typed instructions need one extra click (Apply) before they take effect.
+- The scripted agent is a labelled fallback and test tool; its runs are excluded from evaluation data.
+- The information-display confound is uncontrolled in the human study unless the `baseline_info` condition is run with a third matched scenario (S3, not yet defined).
+- Typed instructions need one extra click (**Apply**) before they take effect.
 
 ## Technical risks
 
-| Risk | Effect on the PS3 core | Mitigation |
+| Risk | Effect | Mitigation |
 |---|---|---|
-| Stale-write guard implemented incorrectly or bypassed | An old run overwrites a newer plan; interruption is not trustworthy | Single write function; dedicated test that forces a late write |
-| Agent finishes before the human can interrupt | The key demo moment is not visible | Activity pacing; rehearsal; interruption also works after the plan |
-| Interpreter misreads an instruction | A wrong constraint is applied | Validation; typed text is only a draft that the human confirms; "From your message" with undo; direct controls as the primary path |
-| LLM outage or latency during the demo | Workflow stalls | Scripted mode on the same engine |
-| LLM states figures not from tools | Loss of trust | Figures rendered from structured data; prompt rule; optional number check |
-| More than one worker or a serverless host | Events are lost; cancellation fails | Documented single-worker rule; local demo |
-| Supabase pooler mode incompatible with `asyncpg` | Connection errors | Use direct or session-mode connection |
-| Time spent on the map and visuals | The collaboration engine is unfinished | Phase order; "never drop" list |
-| Schema drift between backend and frontend | Wrong data shown silently | Generated TypeScript types |
-| Thin AI contribution: the planner does the real work and the model mostly orders tools, writes prose and drafts constraints | Judges ask what the AI actually does | Prepared answer: the model decides which evidence to gather, reads typed context into structured constraints, explains trade-offs under a number check, and asks when no option fits. The comparison script measures what that adds. |
-| Evaluation never run | No evidence of improvement | Comparison script needs no participants; reporting rules in the evaluation plan |
-| Generated-template look | Interface reads as an AI product | Banned-pattern list and review checklist in the design document |
-
-## Open questions
-
-| # | Question | Needed by |
-|---|---|---|
-| Q1 | Which LLM provider and model? | Phase 4 |
-| Q2 | Local demo only, or hosted? If hosted, where does the backend run? | Phase 8 |
-| Q3 | Are the scenario figures (stock, orders, ₹40 per unit, ₹4,800 budget) acceptable? | Phase 1 |
-| Q4 | Is the rule "transfers are evaluated only on lanes the human allows" acceptable? | Phase 2 |
-| Q5 | How much time and how many people are available? This decides what is postponed. | Now |
-| Q6 | Who can take part in evaluation sessions? | Phase 8 |
-| Q7 | Is a light theme acceptable? | Phase 6 |
-| Q8 | Is a third matched scenario (S3) wanted so the three-condition human study can run? | Phase 8 |
+| Stale-write guard bypassed | An old run overwrites a newer plan | Single `commit_run_output` write function; verified in `test_phase3_interruption.py` |
+| Agent finishes before the human can interrupt | Key demo moment missed | Activity pacing (`AGENT_STEP_MIN_DURATION_MS`); rehearsal; interruption also works after plan |
+| Interpreter misreads an instruction | Wrong constraint applied | Validation; draft-and-confirm card; `"From your message"` with Undo; direct controls |
+| LLM outage or latency during showcase | Workflow stalls | Labelled `scripted` fallback on the same engine |
+| LLM states figures not from tools | Loss of trust | Figures rendered from structured planner output; `explanation_check.py` numeric guard |
+| More than one worker or serverless host | SSE events lost; cancellation fails | Single-worker rule; local demo setup |
+| Supabase pooler mode incompatible with `asyncpg` | Prepared-statement errors | `statement_cache_size=0` configured in `app/db/session.py` |
+| Schema drift between backend and frontend | Wrong data rendered silently | `src/api/types.ts` aligned with FastAPI OpenAPI schema |
+| Low contrast on frosted glass surfaces | Unreadable badges or muted labels | Numerically verified WCAG AA tokens (`--human-ink`, `--warn-ink`, `#5C616B` on `--glass-bg*`) + solid fallbacks |
 
 ## Decision log
 
@@ -133,8 +102,11 @@ Vehicle animation · `customer_priority` and `exclude_warehouse` controls in the
 | 2026-11-27 | D-012: API-only comparison script is must-have | Gives an evaluation path without participants |
 | 2026-11-27 | D-013: Scripted agent off by default; `AGENT_STEP_MIN_DURATION_MS` default 0 | No hidden stand-in for the model; no artificial delay in normal use |
 | 2026-11-27 | D-014: Scenario S2 (Chennai) defined with hand-checked figures | The evaluation needs a matched second task |
-| 2026-11-27 | D-015: Frontend design rules: banned-pattern list, two radii, 4px grid, Lucide icons, no brand green, muted text `#5C616B` | Avoids a generic generated look; the lighter grey fails AA contrast |
-| 2026-11-27 | Dependency `lucide-react` | One consistent monochrome icon set (rule C10) |
+| 2026-11-27 | D-015: Semantic tokens (`--human` `#D9480F`, `--agent` `#1F5FBF`, `--ok` `#1E7B4D`, `--warn` `#B26A00`, `--danger` `#B3261E`), no brand green, muted text `#5C616B` | Avoids a generic generated look and preserves WCAG AA contrast |
+| 2026-11-27 | **D-016:** R1–R7 Showcase Overrides: 7-destination persistent sidebar shell (`/overview` landing + `/workspace` 12 components + `/logistics/map` + `/inventory` + `/shipments`/`/orders` + `/approvals` + `/activity` + Settings drawer); layered frosted glassmorphism (`#F6F7F9` canvas, `--glass-bg*` tokens, `prefers-reduced-transparency` fallback); WCAG AA `--human-ink` (`#BD3B09`) & `--warn-ink` (`#8F5300`) badge/CTA ink tokens; 4 collision-free transport mode palettes (`road`, `rail`, `air`, `sea`); 6 domain 3D logistics assets; Apple-style critically damped springs (`prefers-reduced-motion` gated); additive `parcels` & global governance/settings APIs | Approved stakeholder showcase direction while preserving all `C1`–`C13` invariants |
+| 2026-11-27 | Dependency `lucide-react` | One consistent monochrome 1.75px icon set (rule C10) |
 | 2026-11-27 | Dev dependency `aiosqlite` | Enables async SQLAlchemy integration tests without requiring Docker or a live Postgres instance |
+| 2026-11-27 | Frontend UI dependencies (`motion`, `cmdk`, `sonner`, `vaul`, `@number-flow/react`, `recharts`, `three` + `@react-three/fiber`, `zustand`) | Critically damped springs (`motion`), `Cmd+K` parcel lookup (`cmdk`), non-blocking toast alerts (`sonner`), mobile gesture sheets (`vaul`), tabular metric transitions (`@number-flow/react`), overview 4-mode chart (`recharts`), interactive 3D showcase assets paired with isometric SVG map markers (`three`/`@react-three/fiber`), and ephemeral UI/highlight state only (`zustand`, zero server/task state) |
+| 2026-11-27 | Docs verification summary (`DOCS_VERIFICATION.md`) | Resolved 19 backend-vs-docs discrepancies across all 12 existing docs and verified 0 diffs across the 8 shared `frontend-building/` and `override-docs-v2/docs/` specs via `diff -rq` |
 
-*Add new rows below. Record every new dependency here with a one-line justification.*
+*Add new rows above/below as milestones complete. Record every new dependency here with a one-line justification.*

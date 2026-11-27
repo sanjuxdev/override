@@ -2,16 +2,16 @@
 
 A judge-facing demonstration of about six minutes. Every step is something the system must actually do. Nothing is mocked for the demo, with one labelled exception: if the language model is unavailable, the scripted agent can run in its place, and its label is on screen (section 7).
 
-Related: [Data model: seed scenario](DATA_MODEL.md#7-seed-scenario) · [Design](DESIGN.md) · [Evaluation plan](EVALUATION_PLAN.md)
+Related: [Data model: seed scenario](DATA_MODEL.md#7-seed-scenario) · [Design](DESIGN.md) · Evaluation plan (`override/override-docs-v2/docs/EVALUATION_PLAN.md`)
 
 ## 1. Before the demo
 
 | Check | Detail |
 |---|---|
-| Reset | `POST /admin/reset-demo` |
+| Reset | `POST /api/v1/admin/reset-demo` |
 | Agent mode | `llm`. Confirm one full run works. Keep `scripted` ready as the labelled fallback (it starts only with `ALLOW_SCRIPTED_AGENT=true` in the demo environment file). |
 | Pacing | The demo environment file sets `AGENT_STEP_MIN_DURATION_MS` (the default is 0) so each activity is visible for one to two seconds. Say it is demo pacing if asked. |
-| Windows | Tab 1: baseline task page. Tab 2: OVERRIDE task list. Both signed in as the operations manager. |
+| Windows | Tab 1: baseline task page (`/workspace/:id`). Tab 2: OVERRIDE platform starting at `/overview` with 7-destination sidebar (`/overview`, `/workspace`, `/logistics/map`, `/inventory`, `/shipments` & `/orders`, `/approvals`, `/activity`) + Settings drawer. Both signed in as the operations manager. |
 | Screen | Browser at 100% zoom, 1440px wide or more |
 | Backup | A screen recording of a complete successful run, used only if the venue network fails, and announced as a recording if used |
 
@@ -19,7 +19,7 @@ Related: [Data model: seed scenario](DATA_MODEL.md#7-seed-scenario) · [Design](
 
 | # | Time | Presenter does | System does | On screen | Requirement shown |
 |---|---|---|---|---|---|
-| 1 | 0:00 | States the problem: a shipment of 150 units to Bengaluru is delayed, four orders depend on it, and the manager knows things the data does not | | Map with the delayed shipment and three warehouses | Domain context |
+| 1 | 0:00 | Signs in (lands on `/overview`), opens `/logistics/map` to frame the problem: `SHP-1001` (150 units to Bengaluru) is delayed, four orders depend on it, and parcels across all 4 transport modes (`Road / Truck`, `Rail`, `Air`, `Sea / Maritime`) are tracked with permanent `"Simulated data"` / `"Simulated positions"` labels. Looks up an existing parcel ID (e.g., `PCL-4001`) and adds a new parcel (`PCL-4099`) to show immediate map highlighting and panning. | `/overview` KPI snapshot + `/logistics/map` 4-mode markers + `POST /api/v1/parcels` immediate highlight | Glassmorphic `/overview`, 4-mode map with 3D assets, highlighted parcel card | Domain context & 4-mode map |
 | 2 | 0:40 | **Baseline.** Sends: "Investigate the delay of SHP-1001 and recommend a plan." Points out the disabled input. | Agent runs to completion | "Working..." then a plan that gives Bengaluru's 50 units to Kaveri Retail and leaves Apex Motors short | Prompt-and-wait limitation |
 | 3 | 1:20 | Says: "Apex is our contractual customer. I knew that the whole time, and I could not say it until now." Sends the reservation as a second message; does not wait for the result. | Second full cycle starts | Input disabled again | Rework cycle |
 | 4 | 1:40 | **Switches to OVERRIDE.** Creates the same task. | Run 1 starts | Activity timeline filling: shipment retrieved, affected orders retrieved, checking inventory | Shared task, visible agent work |
@@ -30,7 +30,7 @@ Related: [Data model: seed scenario](DATA_MODEL.md#7-seed-scenario) · [Design](
 | 9 | 4:00 | Opens the evidence for Option A | | Findings behind the figures; facts versus assumptions; "Simulated data" | Trust and evidence |
 | 10 | 4:20 | Selects Option A | Approval request created | Approval dialog: one transfer, three allocations, one reschedule; before and after inventory | Recommendation is not yet an action |
 | 11 | 4:40 | Approves | Execution service revalidates and applies in one transaction | Mysuru available 160 to 40; Bengaluru 50 to 0; lane turns solid on the map; three orders allocated, one delayed to Day 5; executed record with approver and time | **Human-in-the-loop control; audit** |
-| 12 | 5:10 | Opens the event history | | Every intervention, run, plan version and the approval, in order | Auditability |
+| 12 | 5:10 | Opens `/activity` & `/approvals` in the Governance section (plus task event timeline) | | Global audit trail, approval decision log, every intervention, run, and plan version in order | Auditability & governance |
 | 13 | 5:30 | Closes with the relationship and the evaluation status | | Slide or README section | PS3, PS2, measurement |
 
 ## 3. Optional steps (only if time allows)

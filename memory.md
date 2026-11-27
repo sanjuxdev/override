@@ -106,3 +106,20 @@
 - Tested `POST /api/v1/tasks/{id}/control` (`action: "retry"`) on the live server against Supabase Postgres + Kira AI (`deepseek-v4.1-flash-1017-free`):
   - Reused earlier investigation findings without repeating them (`seq 15–20`).
   - Published Plan v1 (`status: awaiting_human`) in `7.5s` with `explanation_source: "llm"` (passed the numeric explanation guard).
+
+---
+
+### Milestone M1 Part 2 Completed — 2026-11-27 UTC
+- **Schema & Seed (`backend/db/schema.sql`, `backend/app/db/models.py`, `backend/db/seed.py`):** Added `parcels` table (`CHECK` constraints on `quantity > 0`, `transport_mode IN ('road', 'rail', 'air', 'sea')`, `status IN ('in_transit', 'delayed', 'at_hub', 'delivered')`, `idx_parcels_mode_status`, RLS enabled), `Parcel` ORM model, intermediate FK-safe `session.flush()` ordering in `seed_scenario`, and S1 (`PCL-4001`..`PCL-4004`) + S2 (`PCL-5001`..`PCL-5004`) 4-mode seeded parcels restored by `POST /api/v1/admin/reset-demo`.
+- **New/Extended Endpoints (`backend/app/schemas/{parcels,governance}.py`, `backend/app/api/{parcels,approvals,activity}.py`, `backend/app/main.py`):**
+  - `GET /api/v1/parcels?mode=&status=&q=` (`simulated: true`, alias normalization `truck->road` / `maritime->sea`, LIKE wildcard escaping)
+  - `GET /api/v1/parcels/{parcel_id}` (`404 not_found`)
+  - `POST /api/v1/parcels` (`operations_manager` role gate, `409 parcel_exists`, FK validation, `201 ParcelOut`)
+  - `GET /api/v1/approvals?status=&task_id=` (global approvals with `task_title`, `plan_version`, batched `expected_state_change` calculation; `POST /{approval_id}/decision` preserved)
+  - `GET /api/v1/activity?task_id=&actor=&type=&limit=` (global chronological descending `task_events` joined with `Task.title`)
+  - `GET /api/v1/settings` (non-secret runtime metadata & `simulated_data: true`)
+- **Verification Gate (`PASS`):**
+  - Reviewer (`teamwork_reviewer_m1_1`, `APPROVE`): `.venv/bin/pytest -v` -> **`32 passed in 6.85s`** (26/26 pre-existing tests untouched + 6/6 new `tests/test_phase9_parcels_and_governance.py` tests).
+  - Challenger (`teamwork_challenger_m1_1`, `CONFIRM`): 127 adversarial API checks + 48 `schema.sql` DDL checks passed (LOW risk; non-blocking future hardening notes: `/` in parcel `id`, strict `int` / 32-bit `le=2147483647` on `quantity`, Postgres UUID query validation on `?task_id=`, concurrent `POST /parcels` `IntegrityError` -> `409`).
+  - Forensic Auditor (`teamwork_auditor_m1_1`, `CLEAN`): zero integrity violations, `.venv/bin/pytest -v tests/test_phase9_parcels_and_governance.py` -> `6 passed in 1.30s`.
+

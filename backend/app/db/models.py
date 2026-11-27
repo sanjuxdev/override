@@ -137,6 +137,50 @@ class Vehicle(Base):
     status: Mapped[str] = mapped_column(Text, nullable=False)
 
 
+class Parcel(Base):
+    __tablename__ = "parcels"
+    __table_args__ = (
+        CheckConstraint("quantity > 0", name="ck_parcels_quantity_pos"),
+        CheckConstraint(
+            "transport_mode IN ('road', 'rail', 'air', 'sea')",
+            name="ck_parcels_mode",
+        ),
+        CheckConstraint(
+            "status IN ('in_transit', 'delayed', 'at_hub', 'delivered')",
+            name="ck_parcels_status",
+        ),
+        Index("idx_parcels_mode_status", "transport_mode", "status"),
+    )
+
+    id: Mapped[str] = mapped_column(Text, primary_key=True)
+    description: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    product_id: Mapped[str | None] = mapped_column(
+        Text, ForeignKey("products.id"), nullable=True
+    )
+    quantity: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    transport_mode: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(Text, default="in_transit", nullable=False)
+    origin_name: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    origin_lat: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    origin_lng: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    destination_name: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    destination_lat: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    destination_lng: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    current_location_name: Mapped[str] = mapped_column(Text, nullable=False)
+    position_lat: Mapped[float] = mapped_column(Float, nullable=False)
+    position_lng: Mapped[float] = mapped_column(Float, nullable=False)
+    vehicle_id: Mapped[str | None] = mapped_column(
+        Text, ForeignKey("vehicles.id"), nullable=True
+    )
+    shipment_id: Mapped[str | None] = mapped_column(
+        Text, ForeignKey("shipments.id"), nullable=True
+    )
+    eta: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+    )
+
+
 class TransferLane(Base):
     __tablename__ = "transfer_lanes"
     __table_args__ = (

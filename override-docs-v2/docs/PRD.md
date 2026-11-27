@@ -1,6 +1,6 @@
 # Product Requirements Document
 
-Related: [Agent interaction model](AGENT_INTERACTION_MODEL.md) · [Architecture](ARCHITECTURE.md) · [Evaluation plan](EVALUATION_PLAN.md)
+Related: [Agent interaction model](AGENT_INTERACTION_MODEL.md) · [Architecture](ARCHITECTURE.md) · Evaluation plan (`override/override-docs-v2/docs/EVALUATION_PLAN.md`) · Roadmap (`override/override-docs-v2/docs/ROADMAP.md`)
 
 ## 1. Problem
 
@@ -79,8 +79,12 @@ Priority: **M** = required for the demo, **S** = should have, **F** = future.
 | OPS-1 | Map showing warehouses, the delayed shipment, transfer lanes and simulated vehicles, driven by application data. | M |
 | OPS-2 | Inventory table per warehouse with on-hand, reserved, blocked, available, incoming. | M |
 | OPS-3 | Map and tables update after an approved action is executed. | M |
-| OPS-4 | Demo reset restores the seeded scenario. | M |
+| OPS-4 | Demo reset restores the seeded scenario (including 4-mode simulated parcels). | M |
 | OPS-5 | Animated vehicle movement along lanes. | S |
+| OPS-6 | Persistent 3-section sidebar navigation across 7 destinations (`WORKSPACE`: `/overview` post-login landing, `/workspace` & `/workspace/:taskId`; `OPERATIONS`: `/logistics/map`, `/inventory`, `/shipments` & `/orders` tabs; `CONTROL & GOVERNANCE`: `/approvals`, `/activity`) plus bottom Settings drawer. | M |
+| OPS-7 | Logistics Control Map (`/logistics/map`) renders all simulated parcels across all 4 transport modes (`road`/`truck`, `rail`, `air`, `sea`/`maritime`) distinguished by colour + Lucide icon + text label, alongside moving vehicles, warehouses, routes, and disruptions, with permanent `"Simulated data"` / `"Simulated positions"` labels. | M |
+| OPS-8 | Parcel ID lookup/selection highlights the matching parcel marker anywhere on `/logistics/map` and pans/focuses it; adding a new parcel (`id`, location, transport mode) persists via backend, renders immediately, and highlights it. | M |
+| OPS-9 | Global Governance views (`/approvals`, `/activity`) allow reviewing/acting on approvals and auditing chronological task events across tasks. | M |
 
 ## 6. Non-functional requirements
 
@@ -92,19 +96,19 @@ Priority: **M** = required for the demo, **S** = should have, **F** = future.
 | Auditability | Task events are append-only. |
 | Security | All writes go through FastAPI with an authenticated user. The browser has no direct database access. |
 | Reliability | A scripted agent mode allows the demo to run if the language model is unavailable. It is off unless explicitly enabled, its use is labelled in the UI, and its runs are excluded from evaluation results. |
-| Honesty | Simulated data is labelled as simulated throughout the UI. |
+| Honesty | Simulated data and simulated positions are permanently labelled as simulated throughout the UI. |
 | Grounding | Agent prose that contains a figure not present in the run's tool results is replaced by a template, and the replacement is recorded and shown. |
-| Visual quality | The interface follows the banned-pattern list and tokens in the [design document](DESIGN.md): flat, dense, no generated-template look. |
+| Visual quality & resilience | Follows the [design document](DESIGN.md): layered glassmorphism, purposeful 3D logistics assets, Apple-style critically damped springs (`prefers-reduced-motion` gated), IBM Plex Sans/Mono (`tabular-nums`), Lucide `1.75px` icons, zero emoji, WCAG AA contrast, written skeleton/empty/error states on every panel, and resilience against the worst-case stress fixture. |
 
-## 7. MVP scope
+## 7. Scope
 
-**In scope:** one product, three warehouses, one delayed shipment, four affected orders, five constraint types, one operations manager, the collaborative workspace, the baseline mode, simulated execution.
+**In scope:** one product, three warehouses, one delayed shipment, four affected orders, five constraint types, 4-mode simulated parcels (`road`/`truck`, `rail`, `air`, `sea`/`maritime`), 7-destination sidebar shell (`/overview` landing + `/workspace` 12-component collaboration + `/logistics/map` + `/inventory` + `/shipments`/`/orders` + `/approvals` + `/activity` + Settings), baseline mode, simulated execution, responsive desktop/tablet/mobile layouts (`1440px` / `1024px` / `390px`).
 
-**Out of scope:** multi-product orders, partial order fulfilment, real carrier or ERP integrations, live GPS, reverse logistics, multi-user concurrent editing, optimisation solvers, mobile layout, notifications.
+**Out of scope:** multi-product orders, partial order fulfilment, real carrier or ERP integrations, live GPS, reverse logistics, multi-user concurrent editing, optimisation solvers, push notifications.
 
 ## 8. Acceptance criteria
 
-The MVP is accepted when all of these pass on the seeded scenario:
+Criteria 1–15 are **verified in backend `pytest` (26/26 passing)** on the seeded scenarios; criteria 16–22 verify the full showcase platform and Playwright E2E flow:
 
 1. Creating a task starts an agent run whose activities appear in the UI as they occur.
 2. Adding the reservation during the run marks that run `superseded` and no plan is published from it.
@@ -121,10 +125,17 @@ The MVP is accepted when all of these pass on the seeded scenario:
 13. Approving fails if the proposed actions no longer match the approval's recorded hash.
 14. An agent explanation containing a figure absent from the tool results is replaced by the template, and the event is recorded.
 15. Scenario S2 can be loaded by reset and its planner outputs match the data model.
+16. Authenticated login lands on `/overview`, and sidebar navigation routes across all 7 destinations plus Settings with zero dead controls.
+17. `/workspace/:taskId` renders all 12 integrated components wired to real SSE events and backend endpoints.
+18. `/logistics/map` renders all 4 transport modes (`road`/`truck`, `rail`, `air`, `sea`/`maritime`) with text + Lucide icons + colour and permanent `"Simulated data"` / `"Simulated positions"` labels.
+19. Looking up/selecting any parcel ID highlights that parcel on `/logistics/map` and focuses it; adding a new parcel persists via `POST /api/v1/parcels`, renders, and highlights it immediately.
+20. `/approvals`, `/activity`, and `Settings` inspect and act on real backend governance/settings data.
+21. Every panel has written skeleton, empty, and error states, passes worst-case data stress tests, and adheres to [DESIGN.md](DESIGN.md).
+22. Automated Playwright E2E suite verifies login -> `/overview`, 7-destination navigation, workspace interruption & approval, 4-mode parcel map lookup/add/highlight, and governance views.
 
 ## 9. Success criteria
 
-Measured as defined in the [evaluation plan](EVALUATION_PLAN.md). Targets are hypotheses, not results:
+Measured as defined in the Evaluation Plan (`override/override-docs-v2/docs/EVALUATION_PLAN.md`). Targets are hypotheses, not results:
 
 - Fewer rework cycles than the baseline for the same task.
 - Lower total task completion time than the baseline.
